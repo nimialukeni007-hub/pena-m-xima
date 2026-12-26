@@ -16,7 +16,7 @@ const PERFIS={coxa:[[0,.72],[.1,1.04],[.32,1.02],[.62,.82],[.88,.66],[1,.6]],
 canela:[[0,.82],[.12,.9],[.27,1.08],[.45,.94],[.72,.62],[1,.52]],
 braco:[[0,.7],[.1,1.08],[.26,1],[.5,1.06],[.78,.86],[1,.72]],
 antebraco:[[0,.8],[.2,1.12],[.45,.96],[.75,.66],[1,.55]],
-tronco:[[0,.3],[.05,.72],[.14,1],[.3,.97],[.52,.78],[.68,.7],[.82,.76],[1,.8]],
+tronco:[[0,.3],[.05,.72],[.14,1],[.3,.97],[.52,.86],[.68,.83],[.82,.86],[1,.8]],
 anca:[[0,.74],[.3,.92],[.6,.9],[.85,.66],[1,.25]],
 pescoco:[[0,.8],[.5,.86],[1,1.12]],
 cabeca:[[-1,.04],[-.93,.42],[-.72,.78],[-.35,.98],[0,1],[.28,.95],[.55,.86],[.78,.66],[.93,.38],[1,.04]]};
@@ -71,14 +71,14 @@ if(lod<1){D(MS.anca,M.mul(torso,M.mul(M.T(0,.11*S,0),M.S(.174*b*S,.055*S,.126*b*
 const chest=M.mul(torso,M.T(0,tor+br,0));
 if(lod<1){for(const sd of[-1,1]){D(SPH,M.mul(chest,M.mul(M.T(sd*.075*b*S,-.085*S,.07*b*S),M.S(.085*b*S,.06*S,.05*b*S))),c.top,{noOut:1});D(SPH,M.mul(chest,M.mul(M.T(sd*.12*b*S,.0,-.03*S),M.S(.07*b*S,.05*S,.07*b*S))),c.top,{noOut:1})}D(SPH,M.mul(chest,M.mul(M.T(0,.0,-.01*S),M.S(.12*b*S,.035*S,.08*b*S))),c.top,{noOut:1});D(g.limb,M.mul(torso,M.mul(M.T(0,.075*S,0),M.S(.168*b*S,.04*S,.1*b*S))),[.14,.1,.07],{spec:.2});D(MS.rb,M.mul(torso,M.mul(M.T(0,.055*S,.1*b*S),M.S(.04*S,.03*S,.012*S))),[.8,.7,.3],{spec:.9,noOut:1})}
 for(const sd of[-1,1]){const ps=(sd>0?pk:0)+(sd>0?(this.gest||0)*(.5+.25*Math.sin(t*6.5+(this.ph0||0))):0),s=(sd>0?sw2:sw)*(.42+run*.55)*a+Math.sin(t*1.3+sd)*.025*(1-a);
-const sm=M.mul(chest,M.mul(M.T(sd*.225*b*S,-.04*S,0),M.mul(M.RX(s-ps*1.75-(this.gd||0)*1.15),M.RZ(sd*(.09+ps*.15+(this.fall||0)*.75)))));
+const sm=M.mul(chest,M.mul(M.T(sd*.208*b*S,-.045*S,0),M.mul(M.RX(s-ps*1.75-(this.gd||0)*1.15),M.RZ(sd*(.09+ps*.15+(this.fall||0)*.75)))));
 const el=M.mul(sm,M.mul(M.T(0,-ua,0),M.RX(-.18-run*1.15*a-Math.max(0,-s)*.35-ps*.2)));
-D(SPH,M.mul(sm,M.mul(M.T(-sd*.012*S,-.022*S,0),M.S(.082*b*S,.088*S,.08*b*S))),c.top,{noOut:1});D(MS.braco,M.mul(sm,M.S(.068*b*S,ua,.07*b*S)),c.top);D(MS.antebraco,M.mul(el,M.S(.052*b*S,fa,.052*b*S)),c.skin);D(SPH,M.mul(M.mul(el,M.T(0,-fa,0)),M.S(.031*S,.034*S,.031*S)),c.skin,{noOut:1});{const hh2=M.mul(el,M.T(0,-fa,0));if(lod<1){D(MS.rb,M.mul(hh2,M.mul(M.T(0,-.04*S,.004*S),M.S(.046*S,.06*S,.026*S))),c.skin,{noOut:1});for(let i=0;i<4;i++)D(g.limb,M.mul(hh2,M.mul(M.T((i-1.5)*.0115*S,-.068*S,.012*S),M.mul(M.RX(.35),M.S(.0055*S,.05*S,.0055*S)))),c.skin,{noOut:1})}else D(SPH,M.mul(hh2,M.mul(M.T(0,-.045*S,.004*S),M.S(.05*S,.05*S,.034*S))),c.skin);D(g.limb,M.mul(hh2,M.mul(M.T(-sd*.04*S,-.01*S,.01*S),M.mul(M.RZ(sd*.7),M.S(.016*S,.045*S,.016*S)))),c.skin,{noOut:1})}
+D(SPH,M.mul(sm,M.mul(M.T(-sd*.016*S,-.035*S,0),M.S(.066*b*S,.078*S,.072*b*S))),c.top,{noOut:1});D(MS.braco,M.mul(sm,M.S(.068*b*S,ua,.07*b*S)),c.top);D(SPH,M.mul(el,M.S(.047*b*S,.05*S,.047*b*S)),c.skin,{noOut:1});D(MS.antebraco,M.mul(el,M.S(.052*b*S,fa,.052*b*S)),c.skin);D(SPH,M.mul(M.mul(el,M.T(0,-fa,0)),M.S(.031*S,.034*S,.031*S)),c.skin,{noOut:1});{const hh2=M.mul(el,M.T(0,-fa,0));if(lod<1){D(MS.rb,M.mul(hh2,M.mul(M.T(0,-.04*S,.004*S),M.S(.046*S,.06*S,.026*S))),c.skin,{noOut:1});for(let i=0;i<4;i++)D(g.limb,M.mul(hh2,M.mul(M.T((i-1.5)*.0115*S,-.068*S,.012*S),M.mul(M.RX(.35),M.S(.0055*S,.05*S,.0055*S)))),c.skin,{noOut:1})}else D(SPH,M.mul(hh2,M.mul(M.T(0,-.045*S,.004*S),M.S(.05*S,.05*S,.034*S))),c.skin);D(g.limb,M.mul(hh2,M.mul(M.T(-sd*.04*S,-.01*S,.01*S),M.mul(M.RZ(sd*.7),M.S(.016*S,.045*S,.016*S)))),c.skin,{noOut:1})}
 if(sd>0&&this.hand&&lod<1)this.hand(g,M.mul(el,M.T(0,-fa-.05,0)))}
 const nk=M.mul(chest,M.T(0,.02*S,0));if(lod<1){if((l.fx||0)&4)D(SPH,M.mul(nk,M.mul(M.T(.034*S,.045*S,.028*S),M.S(.02*S,.03*S,.012*S))),[.1,.13,.25],{noOut:1});if((this.bld||0)>.2){D(SPH,M.mul(chest,M.mul(M.T(.06*b*S,-.2*S,.118*b*S),M.S(.05*S,.07*S,.012*S))),[.45,.04,.04],{noOut:1});if(this.bld>.6)D(SPH,M.mul(chest,M.mul(M.T(-.08*b*S,-.34*S,.114*b*S),M.S(.04*S,.05*S,.012*S))),[.4,.03,.03],{noOut:1})}}D(MS.pescoco,M.mul(nk,M.mul(M.T(0,.15*S,0),M.S(.058*b*S,.19*S,.056*b*S))),c.skin);
 const hd=M.mul(M.mul(nk,M.mul(M.T(0,.09*S+.15*S,0),M.mul(M.RY(-pk*.3+Math.sin(t*4.2)*.07*(this.gest||0)),M.RX((this.hunch||0)*.22)))),M.S(1.12*(l.jaw||1),1.12,1.12));
 D(MS.cabeca,M.mul(hd,M.S(.103*S,.128*S,.112*S)),c.skin,{spec:.12});
-if(lod<1)for(const sd of[-1,1]){D(SPH,M.mul(hd,M.mul(M.T(sd*.045*S,.02*S,.092*S),M.S(.03*S,.034*S,.02*S))),[.97,.97,.95],{noOut:1});D(SPH,M.mul(hd,M.mul(M.T(sd*.045*S,.019*S,.104*S),M.S(.019*S,.021*S,.012*S))),this.iris||[.3,.19,.1],{noOut:1,spec:.3});D(SPH,M.mul(hd,M.mul(M.T(sd*.045*S,.018*S,.108*S),M.S(.011*S,.013*S,.008*S))),[.02,.015,.015],{noOut:1});D(SPH,M.mul(hd,M.mul(M.T(sd*.105*S,0,0),M.S(.018*S,.03*S,.02*S))),c.skin)}
+if(lod<1)for(const sd of[-1,1]){D(SPH,M.mul(hd,M.mul(M.T(sd*.041*S,.018*S,.095*S),M.S(.021*S,.015*S,.018*S))),[.97,.97,.95],{noOut:1});D(SPH,M.mul(hd,M.mul(M.T(sd*.041*S,.018*S,.107*S),M.S(.011*S,.012*S,.008*S))),this.iris||[.3,.19,.1],{noOut:1,spec:.3});D(SPH,M.mul(hd,M.mul(M.T(sd*.041*S,.018*S,.111*S),M.S(.006*S,.007*S,.005*S))),[.02,.015,.015],{noOut:1});D(SPH,M.mul(hd,M.mul(M.T(sd*.105*S,0,0),M.S(.018*S,.03*S,.02*S))),c.skin)}
 if(lod<1){const ex=this.expr||0,sk=c.skin,BR=[.07,.05,.04],T=(x,y,z)=>M.mul(hd,M.T(x*S,y*S,z*S)),mth=[.5,.14,.14];
 const brA=[0,-.05,.5,-.4,.3,-.3][ex]||0,lid=Math.max(ex===4?1:ex===5?.55:0,this.blinkK||0);
 for(const sd of[-1,1]){D(MS.rb,M.mul(M.mul(T(sd*.046,.062+(ex===3?.012:0),.098),M.RZ(sd*brA)),M.S(.04*S*(l.brow||1),.012*S*(l.brow||1),.014*S)),(l.hair>0||l.hx)?c.hair.map(v=>v*.8):BR,{noOut:1,spec:0});
@@ -108,8 +108,8 @@ if(hs=='afro')D(SPH,M.mul(hd,M.mul(M.T(0,.05*S,-.01*S),M.S(.15*S,.15*S,.15*S))),
 if(hs=='coque')D(SPH,M.mul(hd,M.mul(M.T(0,.15*S,-.03*S),M.S(.055*S,.055*S,.055*S))),c.hair);
 if(hs=='tranca'&&lod<1)for(let i=-3;i<=3;i++)D(g.limb,M.mul(hd,M.mul(M.T(i*.03*S,0,-.085*S),M.mul(M.RX(.08+hLag*.55+Math.sin(this.ph+i)*.05*a),M.S(.014*S,.22*S,.014*S)))),c.hair);
 const bd=l.beard||0;
-if(bd==2)D(SPH,M.mul(hd,M.mul(M.T(0,-.058*S,.036*S),M.S(.1*S,.086*S,.09*S))),c.hair);
-if(bd==1)D(SPH,M.mul(hd,M.mul(M.T(0,-.052*S,.03*S),M.S(.099*S,.08*S,.092*S))),c.skin.map((v,i)=>v*.55+c.hair[i]*.45),{noOut:1});
+if(bd==2)D(SPH,M.mul(hd,M.mul(M.T(0,-.084*S,.02*S),M.S(.076*S,.052*S,.08*S))),c.hair);
+if(bd==1)D(SPH,M.mul(hd,M.mul(M.T(0,-.08*S,.018*S),M.S(.074*S,.048*S,.08*S))),c.skin.map((v,i)=>v*.55+c.hair[i]*.45),{noOut:1});
 if(bd==3||bd==4)D(SPH,M.mul(hd,M.mul(M.T(0,-.032*S,.104*S),M.S(.05*S,.013*S,.02*S))),c.hair,{noOut:1});
 if(bd==3)D(SPH,M.mul(hd,M.mul(M.T(0,-.09*S,.085*S),M.S(.028*S,.036*S,.03*S))),c.hair,{noOut:1});
 if(l.acc.includes('oculos'))D(MS.rb,M.mul(hd,M.mul(M.T(0,.017*S,.1*S),M.S(.2*S,.036*S,.02*S))),[.02,.02,.025],{spec:.9});
