@@ -131,7 +131,8 @@ const SHOP=['pao','refeicao','remedio','proteina','colher','alicate','faca','map
 /* ---------- estado ---------- */
 const P={scene:'cela',x:760,z:.62,face:1,hp:100,mhp:100,en:100,food:80,str:35,agi:40,int:30,rep:5,heat:0,money:30,
   inv:{pao:1},stash:{},walk:0,atk:0,cd:0,combo:0,comboT:0,run:false,gang:null,uniform:false,
-  job:null,tasks:0,crime:0,sleeping:false,busy:null,kind:'p',name:'Tu',hurt:0,moving:false,vx:0,vz:0};
+  job:null,tasks:0,crime:0,sleeping:false,busy:null,kind:'p',name:'Tu',hurt:0,moving:false,vx:0,vz:0,
+  jy:0,jvy:0,grounded:true,jumpQ:false,landK:0};
 const G={sentence:60,tunnel:0,cut:{},missions:[],stats:{fights:0,days:0,solitary:0,jobs:0},
   chamadaOk:true,workOk:false,solitary:false,over:false,paused:false,started:false,gangRep:{corvos:0,serpentes:0},flags:{},mealT:{}};
 let alarm=0,rondaT=0,GT=0;
@@ -413,6 +414,8 @@ function sfx(n){
   else if(n==='door'){tone(90,.15,'triangle',.06,-30)}
   else if(n==='tick'){tone(1200,.03,'square',.03)}
   else if(n==='dig'){tone(110,.07,'sawtooth',.05,-40)}
+  else if(n==='jump'){tone(300,.08,'sine',.05,160)}
+  else if(n==='land'){tone(160,.07,'sine',.05,-60)}
   else if(n==='pa'){tone(660,.14,'sine',.06);tone(520,.2,'sine',.06,0,.16)}
 }
 let toastT=0;
@@ -1268,9 +1271,16 @@ window.addEventListener('keydown',e=>{
   if(e.key===' '||e.key==='e'||e.key==='E'){e.preventDefault();if(TM)tmStop();else pressAct()}
   if(e.key==='f'||e.key==='F'||e.key==='j'||e.key==='J')attack();
   if(e.key==='Shift')P.run=true;
+  if(e.key==='c'||e.key==='C')tryJump();
   if(e.key==='m'||e.key==='M')muted=!muted;
 });
 window.addEventListener('keyup',e=>{keys[e.key]=false;if(e.key==='Shift')P.run=false});
+function tryJump(){
+  audioInit();
+  if(P.sleeping||TM||panelOpen||G.paused||!G.started||G.over||P.busy||P.car)return;
+  if(!P.grounded)return;
+  P.grounded=false;P.jvy=4.1*(perk().spd||1);P.en=Math.max(0,P.en-2.5);sfx('jump')
+}
 function pressAct(){
   audioInit();
   if(P.sleeping){wake('Acordaste.');return}
@@ -1285,6 +1295,7 @@ function bindBtn(id,fn){
 }
 bindBtn('#bA',pressAct);bindBtn('#bB',attack);
 $('#bR').addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();audioInit();P.run=!P.run;$('#bR').classList.toggle('on',P.run)});
+$('#bJ').addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();tryJump()});
 $('#bM').addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();audioInit();if(G.started&&!G.over&&!G.arresting){if(panelOpen)closePanel();else menuPanel()}});
 $('#tmB').addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();tmStop()});
 $('#sleepB').addEventListener('pointerdown',ev=>{ev.preventDefault();wake('Acordaste.')});
@@ -1365,6 +1376,9 @@ function update(dt,now){
     }
   }
   if(P.busy)busyTick(dt);
+  /* salto: gravidade simples, so efeito visual da camara (nao muda colisao no plano) */
+  if(P.jy>0||P.jvy!==0){P.jvy-=9.8*dt;P.jy+=P.jvy*dt;if(P.jy<=0){P.jy=0;P.jvy=0;if(!P.grounded){P.landK=1;P.grounded=true;sfx('land')}}}
+  if(P.landK>0)P.landK=Math.max(0,P.landK-dt*4.5);
   if(P.cd>0)P.cd-=dt;if(P.atk>0)P.atk-=dt;if(P.hurt>0)P.hurt-=dt;
   if(P.crime>0)P.crime-=dt;
   if(P.shake>0)P.shake-=dt;

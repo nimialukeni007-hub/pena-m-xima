@@ -25,7 +25,7 @@ function placeChar(c,n,dt){const tx=n.x/UX,tz=n.z*DZ;c.x=tx;c.z=tz;
   if(n.talkT>0||n.aggro>0||(near&&!n.moving))want=Math.atan2((P.x-n.x)/UX,(P.z-n.z)*DZ);else if(n.remote&&n.ryaw!=null)want=n.ryaw;else want=(n.face<0?-1:1)*Math.PI/2;
   let d=want-c.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));c.yaw+=d*Math.min(1,dt*9);
   const run=n.running||(n.state==='chase'&&n.moving)||(n.aggro>0&&n.moving);
-  const lying=n.ko>0||n.down>0;c.dead=lying?1:0;if(!lying&&c.fall>0)c.fall=Math.max(0,c.fall-dt*2.5);
+  const lying=n.ko>0||n.down>0;c.dead=lying?1:0;if(!lying&&c.fall>0)c.fall=Math.max(0,c.fall-dt*(1.5+2.6*c.fall));
   c.pose(dt,n.moving?(run?4.4:1.9):0);
   c.punch=n.atk>0?cl(n.atk/(n.atkD||.28),0,1):0;
   if(n.hurt>0)c.stun=.1}
@@ -47,7 +47,7 @@ function dArms(g,col,sleeve){const t=0}
 function renderGame(now,dt){
   const g=R3.gl,sc=SC[P.scene];ensureScene();setEnv(g,sc);
   const sl=!!P.sleeping;
-  let ex=P.x/UX,ez=P.z*DZ,ey=sl?.55:1.62+Math.sin(R3.bob)*.035*(P.moving?1:0)+(P.crouch?-.4:0);
+  let ex=P.x/UX,ez=P.z*DZ,ey=sl?.55:1.62+Math.sin(R3.bob)*.035*(P.moving?1:0)+(P.crouch?-.4:0)+(P.jy||0)-(P.landK||0)*.06;
   if(P.shake>0){ex+=(Math.random()-.5)*.05;ey+=(Math.random()-.5)*.05}
   const yaw=R3.yaw,pit=sl?.7:R3.pitch,cp=Math.cos(pit),f=[Math.sin(yaw)*cp,Math.sin(pit),-Math.cos(yaw)*cp];
   P.face=Math.abs(f[0])>.25?(f[0]>0?1:-1):P.face;
@@ -60,7 +60,11 @@ function renderGame(now,dt){
   /* personagens */
   const list=[];for(const n of ALL())if(n.scene===P.scene&&!n.car)list.push(n);
   if(typeof Net==='object'&&Net.on)for(const id in Net.peers){const r=Net.peers[id];if(r.scene===P.scene)list.push(r)}
-  const chs=[];for(const n of list){const c=charFor(n);placeChar(c,n,dt);c.scale=1;const dq=Math.hypot(c.x-ex,c.z-ez);c.lod=dq<8?0:dq<16?1:2;c.skip=dq>38&&!c.dead;chs.push([c,n])}
+  const fhx=Math.sin(yaw),fhz=-Math.cos(yaw);
+  const chs=[];for(const n of list){const c=charFor(n);placeChar(c,n,dt);c.scale=1;
+    const dx=c.x-ex,dz=c.z-ez,dq=Math.hypot(dx,dz);
+    const dot=dq>.1?(dx/dq)*fhx+(dz/dq)*fhz:1; /* fora do cone de visão (com margem) e não muito perto = poupa processamento */
+    c.lod=dq<8?0:dq<16?1:2;c.skip=(dq>38||(dq>4.5&&dot<-.32))&&!c.dead;chs.push([c,n])}
   for(const b of BODIES)if(b.scene===P.scene){let c=R3.chars.get(b);if(!c){c=new Char(look4(b),b.name);c.dead=1;c.fall=1;R3.chars.set(b,c)}c.c={skin:hx(b.skin),hair:hx(b.hair),top:hx(b.suit||'#e07a1c'),pants:hx('#c25f12'),shoe:[.08,.07,.07]};c.x=b.x/UX;c.z=b.z*DZ;c.yaw=1.2;chs.push([c,null])}
   for(const [c] of chs)if(!c.skip)c.draw(g);
   drawCars(g);

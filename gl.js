@@ -17,12 +17,13 @@ const A=e*i-f*h,B=f*g-d*i,C=d*h-e*g,det=a*A+b*B+c*C||1,k=1/det;
 return new Float32Array([A*k,(c*h-b*i)*k,(b*f-c*e)*k,B*k,(a*i-c*g)*k,(c*d-a*f)*k,C*k,(b*g-a*h)*k,(a*e-b*d)*k])}};
 const VS=`attribute vec3 aP;attribute vec3 aN;attribute vec2 aT;uniform mat4 uM,uVP;uniform mat3 uNM;uniform vec2 uUV;uniform float uOut;varying vec3 vW,vN;varying vec2 vT;
 void main(){vec4 w=uM*vec4(aP,1.);vN=normalize(uNM*aN);w.xyz+=vN*uOut;vW=w.xyz;vT=aT*uUV;gl_Position=uVP*w;}`;
-const FS=`precision mediump float;varying vec3 vW,vN;varying vec2 vT;uniform vec3 uCol,uCam,uAmbS,uAmbG,uSun,uSunC,uFog;uniform sampler2D uTex;uniform float uUseTex,uEm,uSpec,uAlpha,uFogD,uToon;float tn(float x){return uToon>.5?floor(x*3.+.5)/3.:x;}
+const FS=`precision mediump float;varying vec3 vW,vN;varying vec2 vT;uniform vec3 uCol,uCam,uAmbS,uAmbG,uSun,uSunC,uFog;uniform sampler2D uTex;uniform float uUseTex,uEm,uSpec,uAlpha,uFogD,uToon;float tn(float x){return uToon>.5?mix(x,floor(x*4.+.5)/4.,.72):x;}
 uniform vec3 uLp[6];uniform vec3 uLc[6];uniform float uNL;
 void main(){vec3 n=normalize(vN);vec3 base=uCol;float ta=1.;if(uUseTex>.5){vec4 tc=texture2D(uTex,vT);base*=tc.rgb;ta=tc.a;}
 vec3 V=normalize(uCam-vW);vec3 c=mix(uAmbG,uAmbS,n.y*.5+.5)*base+uSunC*tn(max(dot(n,-uSun),0.))*base;
 for(int i=0;i<6;i++){if(float(i)>=uNL)break;vec3 d=uLp[i]-vW;float L=length(d);d/=L;float att=1./(1.+.10*L+.035*L*L);float df=tn(max(dot(n,d),0.));
 float sp=uNL>3.5?pow(max(dot(n,normalize(d+V)),0.),40.)*uSpec:0.;c+=(base*df+sp)*uLc[i]*att;}
+float rim=pow(1.-max(dot(n,V),0.),2.6)*(uToon>.5?.16:.05);c+=rim*mix(uSunC,vec3(1.),.4);
 c+=base*uEm;float dist=length(uCam-vW);c=mix(c,uFog,1.-exp(-dist*uFogD));
 c=pow(c,vec3(.92));gl_FragColor=vec4(c,uAlpha*ta);}`;
 class GL{
@@ -31,7 +32,7 @@ const g=this.gl;this.cv=cv;this.p=this.prog(VS,FS);g.useProgram(this.p);this.u={
 this.a={P:g.getAttribLocation(this.p,'aP'),N:g.getAttribLocation(this.p,'aN'),T:g.getAttribLocation(this.p,'aT')};
 g.enable(g.DEPTH_TEST);g.enable(g.CULL_FACE);this.env={ambS:[.34,.36,.42],ambG:[.14,.12,.1],sun:[.3,-.8,.4],sunC:[.5,.5,.5],fog:[.05,.05,.07],fogD:.02};
 this.lights=[];this.white=this.tex(c=>{c.fillStyle='#fff';c.fillRect(0,0,4,4)},4);
-this.cube=this.mesh(...cubeG());this.sph=this.mesh(...sphereG(14,20));this.cyl=this.mesh(...cylG(18,1,1));this.limb=this.mesh(...cylG(14,1,.78));this.quad=this.mesh(...quadG());this.cone=this.mesh(...cylG(16,1,.0))}
+this.cube=this.mesh(...cubeG());this.sph=this.mesh(...sphereG(18,26));this.sphLo=this.mesh(...sphereG(10,14));this.cyl=this.mesh(...cylG(20,1,1));this.limb=this.mesh(...cylG(18,1,.78));this.quad=this.mesh(...quadG());this.cone=this.mesh(...cylG(16,1,.0))}
 prog(v,f){const g=this.gl,s=(t,c)=>{const h=g.createShader(t);g.shaderSource(h,c);g.compileShader(h);if(!g.getShaderParameter(h,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(h));return h},p=g.createProgram();g.attachShader(p,s(g.VERTEX_SHADER,v));g.attachShader(p,s(g.FRAGMENT_SHADER,f));g.linkProgram(p);return p}
 mesh(P,N,T,I){const g=this.gl,b=a=>{const x=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,x);g.bufferData(g.ARRAY_BUFFER,new Float32Array(a),g.STATIC_DRAW);return x},ib=g.createBuffer();g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,ib);g.bufferData(g.ELEMENT_ARRAY_BUFFER,new Uint16Array(I),g.STATIC_DRAW);return{p:b(P),n:b(N),t:b(T),i:ib,c:I.length}}
 tex(fn,s=256,rep=true){const c=document.createElement('canvas');c.width=c.height=s;const x=c.getContext('2d');fn(x,s);return this.texC(c,rep)}
