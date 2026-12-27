@@ -28,7 +28,7 @@ function placeChar(c,n,dt){const tx=n.x/UX,tz=n.z*DZ;c.x=tx;c.z=tz;
   const lying=n.ko>0||n.down>0;c.dead=lying?1:0;if(!lying&&c.fall>0)c.fall=Math.max(0,c.fall-dt*(1.5+2.6*c.fall));
   c.pose(dt,n.moving?(run?4.4:1.9):0);
   c.punch=n.atk>0?cl(n.atk/(n.atkD||.28),0,1):0;
-  if(n.hurt>0)c.stun=.1}
+  if(n.hurt>0)c.stun=Math.max(c.stun||0,.42)}
 /* ---------- ambiente ---------- */
 function tintH(){const h=hh();if(h<6.5||h>=21)return[1,1,1];if(h<10)return[.96,.98,1.04];if(h<15)return[1.03,1.03,1];if(h<18.5)return[1.1,.97,.8];return[1.0,.82,.7]}
 function setEnv(g,sc){const d=cl(darkness()/.8,0,1),out=!!sc.out;const tn=tintH();const tm=v=>v.map((c,i)=>c*tn[i]);
