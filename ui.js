@@ -17,7 +17,7 @@ async function busy(btn,fn){btn.disabled=true;try{await fn()}catch(e){setMsg(e.m
 $('#go').onclick=()=>busy($('#go'),async()=>{const e=$('#em').value,p=$('#pw').value;setMsg('');if(!e||!p)throw Error('Preenche o email e a senha.');if(tabMode=='in')await AUTH.login(e,p);else await AUTH.register(e,p);await afterLogin()});
 try{AUTH.preloadG()}catch(e){}
 $('#gg').onclick=()=>busy($('#gg'),async()=>{await AUTH.google();await afterLogin()});
-$('#fg').onclick=ev=>{ev.preventDefault();busy($('#fg'),async()=>{const e=$('#em').value;if(!e)throw Error('Escreve o teu email primeiro.');await AUTH.reset(e);setMsg('Enviámos um email para recuperar a senha. Vê também o spam.',1)})};
+$('#fg').onclick=ev=>{ev.preventDefault();busy($('#fg'),async()=>{const e=$('#em').value;if(!e)throw Error('Escreve o teu email primeiro.');await AUTH.reset(e);setMsg('Se este email tiver conta, recebes uma mensagem para recuperar a senha. Vê também o spam.',1)})};
 ['em','pw'].forEach(i=>$('#'+i).addEventListener('keydown',e=>{if(e.key=='Enter')$('#go').click()}));
 async function afterLogin(){await PAY.load();loadLook();toMenu();pollEnt()}
 /* ---------- aspecto ---------- */
@@ -83,7 +83,8 @@ let polling=0;function pollEnt(fast){if(!AUTH.live()||polling)return;polling=set
 /* ---------- Modo World só com desbloqueio ---------- */
 document.getElementById('netB').addEventListener('click',e=>{if(!PAY.has('world')){e.stopImmediatePropagation();e.preventDefault();document.body.classList.remove('ingame');G.paused=true;openPay('world')}},true);
 const _netConnect=netConnect;netConnect=function(...a){if(!PAY.has('world')){toast('Modo World bloqueado. Desbloqueia no menu.');return false}return _netConnect(...a)};
-function nurl(path,q){const t=AUTH.user&&AUTH.user.id?'auth='+AUTH.user.id:'';const qq=q?(t?q+'&'+t:q):(t?'?'+t:'');return Net.db.replace(/\/$/,'')+'/pm/rooms/'+Net.room+path+'.json'+qq}
+/* o token da sessão só segue para a base de dados do jogo, nunca para uma vinda de um link */
+function nurl(path,q){const t=AUTH.user&&AUTH.user.id&&Net.db.replace(/\/$/,'')===CFG.dbUrl.replace(/\/$/,'')?'auth='+AUTH.user.id:'';const qq=q?(t?q+'&'+t:q):(t?'?'+t:'');return Net.db.replace(/\/$/,'')+'/pm/rooms/'+Net.room+path+'.json'+qq}
 setInterval(()=>{if(AUTH.user&&AUTH.live())AUTH.token().catch(()=>{})},240000);
 /* ---------- arranque ---------- */
 function boot3(){initR3();STG.ch=new Char(defaultLook(),'');

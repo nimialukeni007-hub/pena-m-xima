@@ -6,7 +6,9 @@ const uid=()=>(AUTH.user&&AUTH.user.uid)||'x';
 const online=()=>AUTH.live()&&AUTH.user&&!AUTH.user.local;
 const AV={};          /* uid -> {src,img,st} */
 const AVK='pm_av_';
-function setSrc(u,src){const o=AV[u]||(AV[u]={});o.src=src;o.st=2;const im=new Image();im.onload=()=>{o.img=im;try{R3&&R3.txt&&[...R3.txt.keys()].forEach(k=>{if(k.indexOf('ptag|')===0)R3.txt.delete(k)})}catch(e){}};im.src=src}
+/* a foto vem de outros jogadores: só aceita uma imagem em base64, nada que possa fugir do atributo HTML */
+const okPhoto=s=>typeof s==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/]+=*$/.test(s);
+function setSrc(u,src){const o=AV[u]||(AV[u]={});if(!okPhoto(src)){o.src=null;o.st=3;return}o.src=src;o.st=2;const im=new Image();im.onload=()=>{o.img=im;try{R3&&R3.txt&&[...R3.txt.keys()].forEach(k=>{if(k.indexOf('ptag|')===0)R3.txt.delete(k)})}catch(e){}};im.src=src}
 window.AVload=function(u){if(!u)return;const o=AV[u];if(o&&o.st)return;AV[u]={st:1};
   if(u===uid()){const l=localStorage.getItem(AVK+u);if(l){setSrc(u,l);return}}
   if(!online()){AV[u]={st:3};return}
@@ -75,7 +77,7 @@ async function vRank(){const B=body();B.innerHTML='<p class="sub">A carregar…<
   try{if(!online()){B.innerHTML='<p class="sub">A classificação precisa de uma conta online.</p>';return}
     const r=await DB.get('rank')||{};const L=Object.entries(r).filter(([k,v])=>v&&typeof v.s==='number').sort((a,b)=>b[1].s-a[1].s).slice(0,15);
     if(!L.length){B.innerHTML='<p class="sub">Ainda sem pontuações. Foge ou termina a história para entrares.</p>';return}
-    B.innerHTML='';L.forEach(([k,v],i)=>{const d=document.createElement('div');d.className='li';d.innerHTML='<span class="nm"><b style="width:26px">'+(i+1)+'.</b>'+AVH(k,32,v.n)+'<span>'+esc(v.n)+'<small>'+(v.m==='story'?'História':'Fuga')+' · dia '+(v.d||'?')+'</small></span></span><i>'+v.s+'</i>';B.appendChild(d)});
+    B.innerHTML='';L.forEach(([k,v],i)=>{const d=document.createElement('div');d.className='li';d.innerHTML='<span class="nm"><b style="width:26px">'+(i+1)+'.</b>'+AVH(k,32,v.n)+'<span>'+esc(v.n)+'<small>'+(v.m==='story'?'História':'Fuga')+' · dia '+(Number(v.d)||'?')+'</small></span></span><i>'+Number(v.s)+'</i>';B.appendChild(d)});
     const meIdx=L.findIndex(([k])=>k===uid());if(meIdx>=0)B.insertAdjacentHTML('afterbegin','<p class="sub">Estás em '+(meIdx+1)+'º lugar.</p>')}catch(e){B.innerHTML='<p class="sub">Não foi possível carregar a classificação.</p>'}}
 function vAch(){const B=body();const X=window.STX||{ACH:[],getAch:()=>({})},a=X.getAch();
   B.innerHTML=X.ACH.map(([id,n,d])=>'<div class="li'+(a[id]?'':' off')+'"><span>'+(a[id]?'★ ':'☆ ')+esc(n)+'<small>'+esc(d)+'</small></span><i>'+(a[id]?'feito':'')+'</i></div>').join('')}

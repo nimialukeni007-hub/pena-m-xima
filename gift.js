@@ -60,6 +60,6 @@ if(bl){const b=document.createElement('button');b.className='btn s';b.id='bGift'
 /* aviso push ao admin quando entra um pedido de compra (ntfy.sh) */
 (function(){const _rq=PAY.request;PAY.request=async function(item,method,ref){const r=await _rq.apply(PAY,arguments);
   try{if(CFG.ntfy&&AUTH.live()&&AUTH.user&&!AUTH.user.local){const it=PAY.list().find(x=>x[0]==item)||[];
-    const body='Item: '+(it[1]||item)+'\nValor: '+(it[3]?it[3]+' USD':'')+' ('+(it[2]||'')+' Kz)\nEmail: '+AUTH.user.email+'\nMetodo: '+method+'\nRef: '+ref;
+    const body='Item: '+(it[1]||item)+'\nValor: '+(it[3]?it[3]+' USD':'')+' ('+(it[2]||'')+' Kz)\nMetodo: '+method+'\nRef: '+ref;
     fetch('https://ntfy.sh/'+CFG.ntfy+'?title='+encodeURIComponent('Nova compra Pena Maxima')+'&priority=high&tags=moneybag',{method:'POST',body}).catch(()=>{})}}catch(e){}
   return r}})();
