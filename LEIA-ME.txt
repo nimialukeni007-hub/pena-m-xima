@@ -19,7 +19,7 @@ B) Firebase (login Google, email de verificação/recuperação, pagamentos)
    Em "Origens JavaScript autorizadas" põe https://nimialukeni007-hub.github.io
    Copia o "ID do cliente" para googleClientId em config.js.
 7. Realtime Database > separador Regras > apaga tudo e cola o conteúdo de regras-firebase.json,
-   trocando COLOCA_AQUI_O_TEU_GMAIL pelo teu Gmail (3 sítios) > Publicar.
+   (se o teu email de admin mudar, troca-o em todos os sítios do ficheiro) > Publicar.
    Estas regras é que protegem de verdade: só tu aprovas itens e só quem tem World entra no online.
 8. Email de verificação/recuperação: Authentication > Templates. A recuperação de senha já é enviada pelo Firebase.
 
@@ -34,3 +34,8 @@ C) Pagamento (1000 Kz por item, em config.js > prices)
 D) Notas
 - Modo World = o online antigo. Fica trancado até pagarem.
 - Número de WhatsApp para comprovativos: config.js > whatsapp.
+
+E) Segurança (ler SEGURANCA.md)
+- Carrega também dom.js, sw-reg.js e admin.js: sem eles o jogo e o painel não abrem.
+- Depois de publicar o código, publica de novo as regras (regras-firebase.json).
+- Nunca ponhas no repositório chaves privadas, ficheiros de conta de serviço, IDs do EmailJS ou exportações da base de dados. O .gitignore só protege envios feitos com git, não o carregamento pela página do GitHub.

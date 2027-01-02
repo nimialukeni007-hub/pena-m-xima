@@ -37,7 +37,19 @@
         "status"
       ],
       "$id": {
-        ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid && newData.child('status').val() === 'pending' && newData.child('email').val() === auth.token.email && newData.child('item').isString() && newData.child('item').val().length <= 40 && newData.child('ref').isString() && newData.child('ref').val().length <= 30 && newData.child('method').isString() && newData.child('method').val().length <= 12) || (auth.token.email === 'nimialukeni007@gmail.com' && auth.token.email_verified === true))"
+        ".write": "auth != null && auth.token.email_verified === true && ((!data.exists() && newData.child('uid').val() === auth.uid && newData.child('status').val() === 'pending' && newData.child('email').val() === auth.token.email) || auth.token.email === 'nimialukeni007@gmail.com')",
+        ".validate": "newData.hasChildren(['uid','email','item','ref','method','status','ts'])",
+        "uid": { ".validate": "newData.isString() && newData.val().length <= 128" },
+        "email": { ".validate": "newData.isString() && newData.val().length <= 254" },
+        "item": { ".validate": "newData.isString() && newData.val().matches(/^(world|passe|coin_(s|m|l)|gift_(c1|c2|c3|p)|pack_(ouro|neon|preto)|hair_(tranca|coque)|acc_(oculos|bone|corrente))$/)" },
+        "name": { ".validate": "newData.isString() && newData.val().length <= 50" },
+        "method": { ".validate": "newData.val() === 'express' || newData.val() === 'paypay'" },
+        "ref": { ".validate": "newData.isString() && newData.val().length <= 30" },
+        "amount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000" },
+        "usd": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+        "ts": { ".validate": "newData.isNumber()" },
+        "status": { ".validate": "newData.val() === 'pending' || newData.val() === 'approved' || newData.val() === 'rejected'" },
+        "$other": { ".validate": false }
       }
     },
     "config": {
@@ -62,7 +74,11 @@
       ],
       "$uid": {
         ".write": "auth.token.email_verified === true && (auth != null && auth.uid === $uid)",
-        ".validate": "newData.hasChildren(['n','s','ts']) && newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('s').isNumber() && newData.child('s').val() >= 0 && newData.child('s').val() <= 900000 && newData.child('ts').val() === now && (!data.exists() || newData.child('ts').val() >= data.child('ts').val() + 15000) && (!newData.child('r').exists() || (newData.child('r').isNumber() && newData.child('r').val() <= 3000)) && (!newData.child('mo').exists() || (newData.child('mo').isNumber() && newData.child('mo').val() <= 300000)) && (!newData.child('st').exists() || (newData.child('st').isNumber() && newData.child('st').val() <= 500)) && (!newData.child('e').exists() || (newData.child('e').isNumber() && newData.child('e').val() <= 5000)) && (!newData.child('d').exists() || newData.child('d').isNumber()) && (!newData.child('m').exists() || newData.child('m').val() === 'fuga' || newData.child('m').val() === 'story')"
+        ".validate": "newData.hasChildren(['n','s','ts']) && newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('s').isNumber() && newData.child('s').val() >= 0 && newData.child('s').val() <= 900000 && newData.child('ts').val() === now && (!data.exists() || newData.child('ts').val() >= data.child('ts').val() + 15000) && (!newData.child('r').exists() || (newData.child('r').isNumber() && newData.child('r').val() <= 3000)) && (!newData.child('mo').exists() || (newData.child('mo').isNumber() && newData.child('mo').val() <= 300000)) && (!newData.child('st').exists() || (newData.child('st').isNumber() && newData.child('st').val() <= 500)) && (!newData.child('e').exists() || (newData.child('e').isNumber() && newData.child('e').val() <= 5000)) && (!newData.child('d').exists() || newData.child('d').isNumber()) && (!newData.child('m').exists() || newData.child('m').val() === 'fuga' || newData.child('m').val() === 'story')",
+        "n": { ".validate": true }, "s": { ".validate": true }, "r": { ".validate": true }, "mo": { ".validate": true }, "st": { ".validate": true },
+        "e": { ".validate": true }, "d": { ".validate": true }, "m": { ".validate": true }, "ts": { ".validate": true },
+        "b": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000" },
+        "$other": { ".validate": false }
       }
     },
     "profiles": {
@@ -72,7 +88,11 @@
       ],
       "$uid": {
         ".write": "auth.token.email_verified === true && (auth != null && auth.uid === $uid)",
-        ".validate": "newData.hasChildren(['n']) && newData.child('n').isString() && newData.child('n').val().length <= 20 && (!newData.child('p').exists() || (newData.child('p').isString() && newData.child('p').val().length <= 9000 && newData.child('p').val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/]+=*$/)))"
+        ".validate": "newData.hasChildren(['n']) && newData.child('n').isString() && newData.child('n').val().length <= 20 && (!newData.child('p').exists() || (newData.child('p').isString() && newData.child('p').val().length <= 9000 && newData.child('p').val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/]+=*$/)))",
+        "n": { ".validate": true }, "p": { ".validate": true },
+        "l": { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "ts": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
       }
     },
     "presence": {

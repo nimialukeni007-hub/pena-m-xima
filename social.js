@@ -1,7 +1,6 @@
 /* Telemóvel do jogo: amigos, mensagens, chamadas de voz, pesquisa, ranking global, sala própria. */
 (function(){
 const q=s=>document.querySelector(s);
-const E=s=>String(s==null?'':s).replace(/[<>&"'`]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
 const me=()=>(AUTH.user&&AUTH.user.uid)||'';
 const online=()=>AUTH.live()&&AUTH.user&&!AUTH.user.local;
 const myName=()=>String(AUTH.user&&(AUTH.user.name||AUTH.user.email)||'Jogador').replace(/[<>&"'`]/g,'').slice(0,20);
@@ -54,7 +53,10 @@ document.head.appendChild(css);
 const ST={f:{},i:{},tab:'c',thread:null,tsub:null};
 let boxSub=null,boxInit=false,lastI={},lastIn=0;
 const phone=document.createElement('div');phone.id='ph';
-phone.innerHTML='<div class="phc"><div class="pht"><span id="phT">Telemóvel</span><button id="phX">Fechar</button></div><div class="phb" id="phB2"></div><div class="phn"><button data-t="c">Contactos</button><button data-t="m">Mensagens</button><button data-t="s">Procurar</button><button data-t="r">Ranking</button><button data-t="o">Sala</button></div></div>';
+phone.append(dom('div',{class:'phc'},
+  dom('div',{class:'pht'},dom('span',{id:'phT'},'Telemóvel'),dom('button',{id:'phX'},'Fechar')),
+  dom('div',{class:'phb',id:'phB2'}),
+  dom('div',{class:'phn'},[['c','Contactos'],['m','Mensagens'],['s','Procurar'],['r','Ranking'],['o','Sala']].map(([t,n])=>dom('button',{'data-t':t},n)))));
 document.body.appendChild(phone);
 const callUI=document.createElement('div');callUI.id='cl';document.body.appendChild(callUI);
 const audio=document.createElement('audio');audio.autoplay=true;audio.setAttribute('playsinline','');document.body.appendChild(audio);
@@ -71,7 +73,7 @@ function startBox(){if(boxSub||!online())return;const u=me();
   boxSub=sse('box/'+u,o=>{o=o||{};const nf=o.f||{},ni=o.i||{};
     let inn=0;for(const k in nf)if(nf[k]==='in')inn++;
     if(boxInit&&inn>lastIn)say('Novo pedido de amizade.',3000);lastIn=inn;
-    if(boxInit)for(const k in ni){const a=lastI[k];if((!a||a.t!==ni[k].t)&&!(ST.thread&&ST.thread===k&&phone.classList.contains('on')))say(E(ni[k].n)+': '+E(ni[k].x||'mensagem'),3200)}
+    if(boxInit)for(const k in ni){const a=lastI[k];if((!a||a.t!==ni[k].t)&&!(ST.thread&&ST.thread===k&&phone.classList.contains('on')))say(ni[k].n+': '+(ni[k].x||'mensagem'),3200)}
     lastI=ni;ST.f=nf;ST.i=ni;boxInit=true;badges();
     if(phone.classList.contains('on')&&!ST.thread&&(ST.tab==='c'||ST.tab==='m'))view();
     if(ST.thread&&ST.i[ST.thread]&&phone.classList.contains('on'))DB.f('box/'+u+'/i/'+ST.thread,'DELETE').catch(()=>{});
@@ -84,12 +86,15 @@ async function addFriend(o){const u=me();if(ST.f[o]==='in')return acceptFriend(o
   await patchRoot({['box/'+u+'/f/'+o]:'out',['box/'+o+'/f/'+u]:'in'})}
 async function acceptFriend(o){const u=me();await patchRoot({['box/'+u+'/f/'+o]:'ok',['box/'+o+'/f/'+u]:'ok'})}
 async function dropFriend(o){const u=me();await patchRoot({['box/'+u+'/f/'+o]:null,['box/'+o+'/f/'+u]:null})}
-function fbtn(o,name,B2){const s=ST.f[o];
-  if(o===me())return '<small>és tu</small>';
-  if(s==='ok')return '<button class="g" disabled>Amigos</button>';
-  if(s==='out')return '<button class="g" disabled>Pedido enviado</button>';
-  if(s==='in')return '<button data-a="acc" data-o="'+o+'">Aceitar</button>';
-  return '<button data-a="add" data-o="'+o+'">Adicionar</button>'}
+const btn=(a,o,label,cls)=>dom('button',{'data-a':a,'data-o':o,class:cls},label);
+const off=t=>dom('button',{class:'g',disabled:true},t);
+const note=t=>dom('p',{class:'sub'},t);
+function fbtn(o){const s=ST.f[o];
+  if(o===me())return dom('small',null,'és tu');
+  if(s==='ok')return off('Amigos');
+  if(s==='out')return off('Pedido enviado');
+  if(s==='in')return btn('acc',o,'Aceitar');
+  return btn('add',o,'Adicionar')}
 async function act(e){const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,o=b.dataset.o;if(!o&&a!=='send')return;b.disabled=true;
   try{
     if(a==='add'){await addFriend(o);say('Pedido de amizade enviado.')}
@@ -109,71 +114,75 @@ async function sendMsg(o,m){const u=me(),[a,b]=pair(u,o);m=String(m).slice(0,300
   await DB.f('box/'+o+'/i/'+u,'PUT',{t:SV,n:myName(),x:m.slice(0,60)})}
 async function openThread(o){ST.thread=o;ST.tab='m';tabsOn();const u=me(),[a,b]=pair(u,o),nm=await nameOf(o);
   q('#phT').textContent=nm;
-  B().innerHTML='<div style="display:flex;gap:8px;margin:6px 0"><button class="bt g" id="tBk">Voltar</button><button class="bt" data-a="call" data-o="'+E(o)+'">Ligar</button><button class="bt g" data-a="inv" data-o="'+E(o)+'">Convidar para a minha sala</button></div><div class="th" id="tH"></div>';
+  fill(B(),dom('div',{style:'display:flex;gap:8px;margin:6px 0'},dom('button',{class:'bt g',id:'tBk'},'Voltar'),
+    btn('call',o,'Ligar','bt'),btn('inv',o,'Convidar para a minha sala','bt g')),dom('div',{class:'th',id:'tH'}));
   const wrap=B();let box=q('#phSd');if(box)box.remove();
-  box=document.createElement('div');box.className='sd';box.id='phSd';box.innerHTML='<input type="text" id="tI" maxlength="300" placeholder="Escreve uma mensagem" autocomplete="off"><button class="bt" id="tS">Enviar</button>';
-  wrap.after(box);q('#tBk').onclick=()=>{closeThread();ST.tab='m';view()};
+  box=dom('div',{class:'sd',id:'phSd'},dom('input',{type:'text',id:'tI',maxlength:300,placeholder:'Escreve uma mensagem',autocomplete:'off'}),dom('button',{class:'bt',id:'tS'},'Enviar'));
+  wrap.after(box);q('#tBk').addEventListener('click',()=>{closeThread();ST.tab='m';view()});
   DB.f('box/'+u+'/i/'+o,'DELETE').catch(()=>{});
   if(ST.tsub)ST.tsub.close();
   ST.tsub=sse('dm/'+a+'/'+b+'?orderBy='+encodeURIComponent('"$key"')+'&limitToLast=60',d=>{const H=q('#tH');if(!H)return;const L=Object.entries(d||{}).filter(([k,v])=>v&&typeof v.m==='string').sort((x,y)=>x[0]<y[0]?-1:1);
-    H.innerHTML=L.map(([k,v])=>{const mine=v.f===u,r=/^@sala (P[A-Z0-9]{5})$/.exec(v.m),tm=v.t?new Date(v.t).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'';
-      return '<div class="bb'+(mine?' m':'')+'">'+(r?E(mine?'Convite enviado para a tua sala ':nm+' convidou-te para a sala ')+'<b>'+r[1]+'</b><br><button class="bt" data-a="join" data-c="'+r[1]+'" data-o="x" style="margin-top:6px">Entrar na sala</button>':E(v.m))+'<small>'+tm+'</small></div>'}).join('')||'<p class="sub">Sem mensagens. Diz olá.</p>';
+    fill(H,L.length?L.map(([k,v])=>{const mine=v.f===u,r=/^@sala (P[A-Z0-9]{5})$/.exec(v.m),tm=v.t?new Date(v.t).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'';
+      return dom('div',{class:'bb'+(mine?' m':'')},r?[mine?'Convite enviado para a tua sala ':nm+' convidou-te para a sala ',dom('b',null,r[1]),dom('br'),
+        dom('button',{class:'bt','data-a':'join','data-c':r[1],'data-o':'x',style:'margin-top:6px'},'Entrar na sala')]:v.m,dom('small',null,tm))}):note('Sem mensagens. Diz olá.'));
     wrap.scrollTop=wrap.scrollHeight});
   const send=async()=>{const i=q('#tI'),m=i.value.trim();if(!m)return;i.value='';try{await sendMsg(o,m)}catch(e){say('Mensagem não enviada.');i.value=m}};
-  q('#tS').onclick=send;q('#tI').onkeydown=e=>{if(e.key==='Enter')send()}}
+  q('#tS').addEventListener('click',send);q('#tI').addEventListener('keydown',e=>{if(e.key==='Enter')send()})}
 function closeThread(){ST.thread=null;if(ST.tsub){ST.tsub.close();ST.tsub=null}const s=q('#phSd');if(s)s.remove();q('#phT').textContent='Telemóvel'}
 
 /* ---------- pesquisa e ranking (também usados no ecrã Comunidade) ---------- */
 let st1=0;
-window.searchInto=function(el){el.innerHTML='<input type="search" id="qS" placeholder="Procurar jogador pelo nome" maxlength="20"><div id="qR"></div>';
+window.searchInto=function(el){fill(el,dom('input',{type:'search',id:'qS',placeholder:'Procurar jogador pelo nome',maxlength:20}),dom('div',{id:'qR'}));
   const R=el.querySelector('#qR'),I=el.querySelector('#qS');
-  if(!online()){R.innerHTML='<p class="sub">A pesquisa precisa de uma conta online.</p>';return}
-  const go=async()=>{const t=I.value.trim().toLowerCase().replace(/[<>&"'`\\]/g,'');if(t.length<2){R.innerHTML='<p class="sub">Escreve pelo menos 2 letras.</p>';return}
-    R.innerHTML='<p class="sub">A procurar…</p>';
+  if(!online()){fill(R,note('A pesquisa precisa de uma conta online.'));return}
+  const go=async()=>{const t=I.value.trim().toLowerCase().replace(/[<>&"'`\\]/g,'');if(t.length<2){fill(R,note('Escreve pelo menos 2 letras.'));return}
+    fill(R,note('A procurar…'));
     try{const tk=await AUTH.token();const r=await fetch(CFG.dbUrl+'/profiles.json?orderBy='+encodeURIComponent('"l"')+'&startAt='+encodeURIComponent('"'+t+'"')+'&endAt='+encodeURIComponent('"'+t+'"')+'&limitToFirst=20&auth='+tk);if(!r.ok)throw 0;
-      const o=await r.json()||{},L=Object.entries(o).filter(([k,v])=>v&&v.n);if(!L.length){R.innerHTML='<p class="sub">Nenhum jogador encontrado.</p>';return}
-      R.innerHTML='';for(const [k,v] of L){NM[k]=v.n;const d=document.createElement('div');d.className='li';d.innerHTML='<span class="nm">'+AVH(k,36,v.n)+'<span>'+E(v.n)+'<small id="sc_'+E(k)+'"></small></span></span><span class="ac">'+(ST.f[k]==='ok'?'<button data-a="msg" data-o="'+E(k)+'">Mensagem</button>':'')+fbtn(k)+'</span>';R.appendChild(d);
-        DB.get('rank/'+k).then(x=>{const e=document.getElementById('sc_'+k);if(e&&x&&x.s)e.textContent=x.s+' pontos'}).catch(()=>{})}
-    }catch(e){R.innerHTML='<p class="sub">Não foi possível pesquisar agora.</p>'}};
-  I.oninput=()=>{clearTimeout(st1);st1=setTimeout(go,350)}};
+      const o=await r.json()||{},L=Object.entries(o).filter(([k,v])=>v&&v.n);if(!L.length){fill(R,note('Nenhum jogador encontrado.'));return}
+      R.textContent='';for(const [k,v] of L){NM[k]=v.n;const sc=dom('small');
+        R.append(dom('div',{class:'li'},dom('span',{class:'nm'},AVH(k,36,v.n),dom('span',null,v.n,sc)),dom('span',{class:'ac'},ST.f[k]==='ok'?btn('msg',k,'Mensagem'):null,fbtn(k))));
+        DB.get('rank/'+k).then(x=>{if(x&&x.s)sc.textContent=x.s+' pontos'}).catch(()=>{})}
+    }catch(e){fill(R,note('Não foi possível pesquisar agora.'))}};
+  I.addEventListener('input',()=>{clearTimeout(st1);st1=setTimeout(go,350)})};
 const RKT={s:['Geral','s','pontos'],r:['Respeito','r','respeito'],mo:['Dinheiro','mo','Kz'],st:['Força','st','de força']};
 window.rankInto=async function(el,key){key=key||'s';
-  el.innerHTML='<div class="rk">'+Object.entries(RKT).map(([k,v])=>'<button data-k="'+k+'" class="'+(k===key?'on':'')+'">'+v[0]+'</button>').join('')+'</div><div id="rkL"><p class="sub">A carregar…</p></div>';
-  el.querySelectorAll('.rk button').forEach(b=>b.onclick=ev=>{ev.stopPropagation();rankInto(el,b.dataset.k)});
+  fill(el,dom('div',{class:'rk'},Object.entries(RKT).map(([k,v])=>dom('button',{'data-k':k,class:k===key?'on':''},v[0]))),dom('div',{id:'rkL'},note('A carregar…')));
+  el.querySelectorAll('.rk button').forEach(b=>b.addEventListener('click',ev=>{ev.stopPropagation();rankInto(el,b.dataset.k)}));
   const L0=el.querySelector('#rkL');
-  try{if(!online()){L0.innerHTML='<p class="sub">O ranking precisa de uma conta online.</p>';return}
+  try{if(!online()){fill(L0,note('O ranking precisa de uma conta online.'));return}
     const tk=await AUTH.token();const r=await fetch(CFG.dbUrl+'/rank.json?orderBy='+encodeURIComponent('"'+key+'"')+'&limitToLast=30&auth='+tk);if(!r.ok)throw 0;
     const o=await r.json()||{},L=Object.entries(o).filter(([k,v])=>v&&typeof v[key]==='number').sort((a,b)=>b[1][key]-a[1][key]);
-    if(!L.length){L0.innerHTML='<p class="sub">Ainda sem pontuações. Joga para entrares no ranking.</p>';return}
-    const unit=RKT[key][2];L0.innerHTML='';
-    L.forEach(([k,v],i)=>{const d=document.createElement('div');d.className='li';d.innerHTML='<span class="nm"><b style="width:28px;flex:none">'+(i+1)+'.</b>'+AVH(k,32,v.n)+'<span>'+E(v.n)+(k===me()?' (tu)':'')+'<small>respeito '+Math.round(v.r||0)+' · '+Math.round(v.mo||0)+' Kz · força '+Math.round(v.st||0)+'</small></span></span><i style="font-style:normal;color:#ffe08a;flex:none">'+Math.round(v[key])+' '+(key==='s'?'':'')+'</i>';
-      if(k!==me()){const a=document.createElement('span');a.className='ac';a.innerHTML=ST.f[k]?'':'<button data-a="add" data-o="'+E(k)+'">Adicionar</button>';d.appendChild(a)}L0.appendChild(d)});
-  }catch(e){L0.innerHTML='<p class="sub">Não foi possível carregar o ranking.</p>'}};
+    if(!L.length){fill(L0,note('Ainda sem pontuações. Joga para entrares no ranking.'));return}
+    L0.textContent='';
+    L.forEach(([k,v],i)=>{const d=dom('div',{class:'li'},dom('span',{class:'nm'},dom('b',{style:'width:28px;flex:none'},(i+1)+'.'),AVH(k,32,v.n),dom('span',null,v.n+(k===me()?' (tu)':''),dom('small',null,'respeito '+Math.round(v.r||0)+' · '+Math.round(v.mo||0)+' Kz · força '+Math.round(v.st||0)))),dom('i',{style:'font-style:normal;color:#ffe08a;flex:none'},Math.round(v[key])));
+      if(k!==me())d.append(dom('span',{class:'ac'},ST.f[k]?null:btn('add',k,'Adicionar')));L0.append(d)});
+  }catch(e){fill(L0,note('Não foi possível carregar o ranking.'))}};
 
 /* ---------- vistas do telemóvel ---------- */
 function tabsOn(){phone.querySelectorAll('.phn button').forEach(b=>b.classList.toggle('on',b.dataset.t===ST.tab))}
-function view(){if(!online()){B().innerHTML='<p class="sub">O telemóvel precisa de uma conta online. Termina a sessão do modo de teste e entra com a tua conta.</p>';return}
+function view(){if(!online()){fill(B(),note('O telemóvel precisa de uma conta online. Termina a sessão do modo de teste e entra com a tua conta.'));return}
   tabsOn();const t=ST.tab;q('#phT').textContent='Telemóvel';
   if(t==='c')vContacts();else if(t==='m')vChats();else if(t==='s'){searchInto(B())}else if(t==='r')rankInto(B());else vRoom()}
 async function vContacts(){const L=Object.entries(ST.f),inn=L.filter(x=>x[1]==='in'),ok=L.filter(x=>x[1]==='ok'),out=L.filter(x=>x[1]==='out');
   await Promise.all(L.map(x=>nameOf(x[0])));if(ST.tab!=='c'||ST.thread)return;
-  const row=(u,acts)=>'<div class="li"><span class="nm">'+AVH(u,38,NM[u])+'<span>'+E(NM[u])+'</span></span><span class="ac">'+acts+'</span></div>';
-  let h='';
-  if(inn.length)h+='<h4>Pedidos recebidos</h4>'+inn.map(([u])=>row(u,'<button data-a="acc" data-o="'+E(u)+'">Aceitar</button><button class="r" data-a="no" data-o="'+E(u)+'">Recusar</button>')).join('');
-  h+='<h4>Amigos ('+ok.length+')</h4>'+(ok.length?ok.map(([u])=>row(u,'<button data-a="msg" data-o="'+E(u)+'">Msg</button><button data-a="call" data-o="'+E(u)+'">Ligar</button><button class="g" data-a="del" data-o="'+E(u)+'">Remover</button>')).join(''):'<p class="sub">Ainda não tens amigos. Usa Procurar para adicionar jogadores.</p>');
-  if(out.length)h+='<h4>Pedidos enviados</h4>'+out.map(([u])=>row(u,'<button class="g" data-a="cancel" data-o="'+E(u)+'">Cancelar</button>')).join('');
-  B().innerHTML=h}
+  const row=(u,acts)=>dom('div',{class:'li'},dom('span',{class:'nm'},AVH(u,38,NM[u]),dom('span',null,NM[u])),dom('span',{class:'ac'},acts));
+  const h4=t=>dom('h4',null,t);
+  fill(B(),inn.length?[h4('Pedidos recebidos'),inn.map(([u])=>row(u,[btn('acc',u,'Aceitar'),btn('no',u,'Recusar','r')]))]:null,
+    h4('Amigos ('+ok.length+')'),ok.length?ok.map(([u])=>row(u,[btn('msg',u,'Msg'),btn('call',u,'Ligar'),btn('del',u,'Remover','g')])):note('Ainda não tens amigos. Usa Procurar para adicionar jogadores.'),
+    out.length?[h4('Pedidos enviados'),out.map(([u])=>row(u,btn('cancel',u,'Cancelar','g')))]:null)}
 async function vChats(){const ok=Object.entries(ST.f).filter(x=>x[1]==='ok');await Promise.all(ok.map(x=>nameOf(x[0])));if(ST.tab!=='m'||ST.thread)return;
   ok.sort((a,b)=>((ST.i[b[0]]||{}).t||0)-((ST.i[a[0]]||{}).t||0));
-  B().innerHTML=ok.length?ok.map(([u])=>{const i=ST.i[u];return '<div class="li" style="cursor:pointer" data-a="msg" data-o="'+E(u)+'"><span class="nm">'+AVH(u,38,NM[u])+'<span>'+E(NM[u])+'<small>'+(i?E(i.x||'Nova mensagem'):'Toca para conversar')+'</small></span></span>'+(i?'<span class="phbadge" style="position:static">1</span>':'')+'</div>'}).join(''):'<p class="sub">Só podes trocar mensagens com amigos. Adiciona jogadores em Procurar.</p>';
-  B().querySelectorAll('.li[data-a]').forEach(d=>d.onclick=()=>openThread(d.dataset.o))}
+  fill(B(),ok.length?ok.map(([u])=>{const i=ST.i[u];const d=dom('div',{class:'li',style:'cursor:pointer','data-a':'msg','data-o':u},
+    dom('span',{class:'nm'},AVH(u,38,NM[u]),dom('span',null,NM[u],dom('small',null,i?i.x||'Nova mensagem':'Toca para conversar'))),i?dom('span',{class:'phbadge',style:'position:static'},'1'):null);
+    d.addEventListener('click',()=>openThread(u));return d}):note('Só podes trocar mensagens com amigos. Adiciona jogadores em Procurar.'))}
 function roomCode(){let h=2166136261;const s=me()+'pm';for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}
   return 'P'+h.toString(36).toUpperCase().padStart(5,'0').slice(-5)}
 function vRoom(){const c=roomCode(),on=window.Net&&Net.on;
-  B().innerHTML='<h4>A tua sala</h4><p class="sub">Esta é a tua sala própria. Só entra quem tiver o código. Convida amigos pela conversa ou envia o link.</p><div class="code">'+c+'</div>'+
-   '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="bt" id="rJ">'+(on&&Net.room===c?'Já estás na sala':'Entrar na minha sala')+'</button><button class="bt g" id="rC">Copiar link</button></div><p class="sub" id="rM">Sala atual: '+(on?E(Net.room):'nenhuma')+'. Máximo de 6 jogadores por sala.</p>';
-  q('#rJ').onclick=()=>joinRoom(c);
-  q('#rC').onclick=async()=>{const u=location.origin+location.pathname+'?sala='+c+'&db='+encodeURIComponent(CFG.dbUrl);try{await navigator.clipboard.writeText(u);q('#rM').textContent='Link copiado.'}catch(e){q('#rM').textContent=u}}}
+  fill(B(),dom('h4',null,'A tua sala'),note('Esta é a tua sala própria. Só entra quem tiver o código. Convida amigos pela conversa ou envia o link.'),dom('div',{class:'code'},c),
+    dom('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},dom('button',{class:'bt',id:'rJ'},on&&Net.room===c?'Já estás na sala':'Entrar na minha sala'),dom('button',{class:'bt g',id:'rC'},'Copiar link')),
+    dom('p',{class:'sub',id:'rM'},'Sala atual: '+(on?Net.room:'nenhuma')+'. Máximo de 6 jogadores por sala.'));
+  q('#rJ').addEventListener('click',()=>joinRoom(c));
+  q('#rC').addEventListener('click',async()=>{const u=location.origin+location.pathname+'?sala='+c+'&db='+encodeURIComponent(CFG.dbUrl);try{await navigator.clipboard.writeText(u);q('#rM').textContent='Link copiado.'}catch(e){q('#rM').textContent=u}})}
 function joinRoom(c){if(!/^P[A-Z0-9]{5}$/.test(c||''))return;if(!window.G||!G.started){say('Começa o jogo primeiro, depois entra na sala.',3200);return}
   closePhone();try{netConnect(c,(AUTH.user.email||'Preso').split('@')[0].replace(/[^A-Za-z0-9]/g,'').slice(0,12)||'Preso',CFG.dbUrl,true)}catch(e){}}
 
@@ -182,9 +191,9 @@ function openPhone(t){if(!online()){say('Entra com uma conta online para usar o 
   startBox();ST.thread=null;ST.tab=t||(counts().inr?'c':counts().unread?'m':'c');phone.classList.add('on');
   try{if(window.G&&G.started&&!G.over&&!Net.on)G.paused=true}catch(e){}view()}
 function closePhone(){phone.classList.remove('on');closeThread();try{if(!panelOpen&&!G.arresting&&!TM)G.paused=false}catch(e){}}
-q('#phX').onclick=closePhone;
+q('#phX').addEventListener('click',closePhone);
 phone.addEventListener('click',e=>{if(e.target===phone)closePhone()});
-phone.querySelectorAll('.phn button').forEach(b=>b.onclick=()=>{closeThread();ST.tab=b.dataset.t;view()});
+phone.querySelectorAll('.phn button').forEach(b=>b.addEventListener('click',()=>{closeThread();ST.tab=b.dataset.t;view()}));
 window.openPhone=openPhone;
 
 /* botões: no HUD e no menu */
@@ -196,8 +205,8 @@ if(bl){const b=document.createElement('button');b.className='btn s';b.id='bPhone
 const ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}];
 let CALL=null,ring=0;
 const gather=pc=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const f=()=>{if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',f);r()}};pc.addEventListener('icegatheringstatechange',f);setTimeout(r,3500)});
-function showCall(h){callUI.innerHTML=h;callUI.classList.add('on')}
-function hideCall(){callUI.classList.remove('on');callUI.innerHTML=''}
+function showCall(title,sub,buttons){fill(callUI,dom('b',null,title),sub,dom('div',{class:'ac'},buttons.map(([id,label,cls,fn])=>{const b=dom('button',{id,class:cls},label);b.addEventListener('click',fn);return b})));callUI.classList.add('on')}
+function hideCall(){callUI.classList.remove('on');callUI.textContent=''}
 function beep(on){clearInterval(ring);ring=0;if(!on)return;const go=()=>{try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=480;g.gain.value=.08;o.connect(g);g.connect(a.destination);o.start();setTimeout(()=>{o.stop();a.close()},350);if(navigator.vibrate)navigator.vibrate(200)}catch(e){}};go();ring=setInterval(go,1600)}
 async function newPc(peer,role){const stream=await navigator.mediaDevices.getUserMedia({audio:true});
   const pc=new RTCPeerConnection({iceServers:ICE});stream.getTracks().forEach(t=>pc.addTrack(t,stream));
@@ -207,13 +216,13 @@ async function newPc(peer,role){const stream=await navigator.mediaDevices.getUse
 function connected(){if(!CALL||CALL.t0)return;CALL.t0=Date.now();clearTimeout(CALL.to);beep(false);drawActive()}
 async function drawActive(){if(!CALL)return;const nm=await nameOf(CALL.peer);if(!CALL)return;
   const tick=()=>{if(!CALL||!CALL.t0)return;const s=Math.floor((Date.now()-CALL.t0)/1000);const e=q('#clT');if(e)e.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
-  showCall('<b>Em chamada com '+E(nm)+'</b><span id="clT">00:00</span><div class="ac"><button class="g" id="clM">Silenciar</button><button class="r" id="clE">Desligar</button></div>');
+  showCall('Em chamada com '+nm,dom('span',{id:'clT'},'00:00'),[['clM','Silenciar','g',()=>{const t=CALL.stream.getAudioTracks()[0];t.enabled=!t.enabled;q('#clM').textContent=t.enabled?'Silenciar':'Ativar som'}],['clE','Desligar','r',()=>endCall()]]);
   clearInterval(CALL.tm);CALL.tm=setInterval(tick,1000);tick();
-  q('#clE').onclick=()=>endCall();q('#clM').onclick=()=>{const t=CALL.stream.getAudioTracks()[0];t.enabled=!t.enabled;q('#clM').textContent=t.enabled?'Silenciar':'Ativar som'}}
+}
 async function startCall(peer){if(CALL){say('Já estás numa chamada.');return}
   if(!navigator.mediaDevices||!window.RTCPeerConnection){say('Este navegador não suporta chamadas.',3200);return}
   const u=me(),nm=await nameOf(peer);
-  try{const pc=await newPc(peer,'out');showCall('<b>A chamar '+E(nm)+'…</b><span>Aguarda que atenda</span><div class="ac"><button class="r" id="clE">Cancelar</button></div>');q('#clE').onclick=()=>endCall();beep(true);
+  try{const pc=await newPc(peer,'out');showCall('A chamar '+nm+'…',dom('span',null,'Aguarda que atenda'),[['clE','Cancelar','r',()=>endCall()]]);beep(true);
     const off=await pc.createOffer();await pc.setLocalDescription(off);await gather(pc);if(!CALL||CALL.pc!==pc)return;
     await DB.f('box/'+peer+'/c/'+u,'PUT',{o:pc.localDescription.sdp,n:myName(),t:SV});
     let seen=false;CALL.sub=sse('box/'+peer+'/c/'+u,d=>{if(!CALL||CALL.pc!==pc)return;if(d&&d.o)seen=true;
@@ -233,14 +242,13 @@ function callsIn(all){const u=me();
     if(typeof c.t!=='number'||Date.now()-c.t>70000){DB.f('box/'+u+'/c/'+from,'DELETE').catch(()=>{});continue}
     if(CALL||incoming===from)continue;
     incoming=from;(async()=>{const nm=await nameOf(from);if(incoming!==from)return;
-      showCall('<b>'+E(nm)+' está a ligar</b><span>Chamada de voz</span><div class="ac"><button id="clA">Atender</button><button class="r" id="clR">Recusar</button></div>');beep(true);
-      q('#clR').onclick=()=>{incoming=null;beep(false);hideCall();DB.f('box/'+u+'/c/'+from,'DELETE').catch(()=>{})};
-      q('#clA').onclick=async()=>{incoming=null;beep(false);
+      const recusar=()=>{incoming=null;beep(false);hideCall();DB.f('box/'+u+'/c/'+from,'DELETE').catch(()=>{})};
+      const atender=async()=>{incoming=null;beep(false);
         try{const pc=await newPc(from,'in');await pc.setRemoteDescription({type:'offer',sdp:c.o});const an=await pc.createAnswer();await pc.setLocalDescription(an);await gather(pc);
-          await DB.f('box/'+u+'/c/'+from,'PATCH',{a:pc.localDescription.sdp});showCall('<b>A ligar…</b><span>Aguarda</span><div class="ac"><button class="r" id="clE">Desligar</button></div>');q('#clE').onclick=()=>endCall();
+          await DB.f('box/'+u+'/c/'+from,'PATCH',{a:pc.localDescription.sdp});showCall('A ligar…',dom('span',null,'Aguarda'),[['clE','Desligar','r',()=>endCall()]]);
           CALL.to=setTimeout(()=>{if(CALL&&!CALL.t0)endCall()},30000)}
-        catch(e){say(e&&e.name==='NotAllowedError'?'Permite o microfone para atender.':'Não foi possível atender.',3400);endCall()}}})()}}
-
+        catch(e){say(e&&e.name==='NotAllowedError'?'Permite o microfone para atender.':'Não foi possível atender.',3400);endCall()}};
+      showCall(nm+' está a ligar',dom('span',null,'Chamada de voz'),[['clA','Atender','',atender],['clR','Recusar','r',recusar]]);beep(true)})()}}
 /* ---------- ranking global (respeito, dinheiro, força, fugas) ---------- */
 const RK={peak:null,busy:0};
 async function rkPush(ev){if(!online()||RK.busy||!window.G||!G.started)return;RK.busy=1;

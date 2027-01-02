@@ -77,23 +77,22 @@ css.textContent=`#spons{display:none;font:500 13px/1.35 var(--tx,system-ui);colo
 document.head.appendChild(css);
 const sp=document.createElement('div');sp.id='spons';
 const ex=q('#expN');if(ex)ex.after(sp);
-function renderSpons(){let h='';const pr=promoPct();
-  if(pr)h+='<div><b>Promoção -'+Math.round(pr*100)+'%</b> '+(CFG.promo.label||'')+' até '+new Date(CFG.promo.until).toLocaleDateString('pt-PT')+'</div>';
-  const a=adList()[ai%adList().length];
-  h+='<div><b>Parceiro</b> '+String(a.t).replace(/[<>&]/g,'')+'<a href="'+String(a.u||'#').replace(/"/g,'')+'" target="_blank" rel="noopener">'+String(a.c||'Ver').replace(/[<>&]/g,'')+'</a></div>';
-  sp.innerHTML=h;sp.classList.add('on')}
+function renderSpons(){const pr=promoPct(),a=adList()[ai%adList().length];
+  fill(sp,pr?dom('div',null,dom('b',null,'Promoção -'+Math.round(pr*100)+'%'),' '+(CFG.promo.label||'')+' até '+new Date(CFG.promo.until).toLocaleDateString('pt-PT')):null,
+    dom('div',null,dom('b',null,'Parceiro'),' '+String(a.t),dom('a',{href:a.u,target:'_blank',rel:'noopener noreferrer'},String(a.c||'Ver'))));
+  sp.classList.add('on')}
 setInterval(()=>{ai++;if(q('#menu.on'))renderSpons()},9000);
 renderSpons();
 
 /* ---------- ecrã Loja ---------- */
 const loja=document.createElement('section');loja.id='loja';loja.className='scr';
-loja.innerHTML='<div class="side glass"><h3>Loja</h3><div id="lBody"></div><button class="btn s ghost" id="lBack">Voltar</button></div>';
+loja.append(dom('div',{class:'side glass'},dom('h3',null,'Loja'),dom('div',{id:'lBody'}),dom('button',{class:'btn s ghost',id:'lBack'},'Voltar')));
 document.body.appendChild(loja);
 const mm=q('#more>div');if(mm)mm.className='side glass';
 const advDone=()=>+localStorage.getItem('pm_adv_'+today())||0;
 function row(t,sub,btn,fn,dis){const d=document.createElement('div');d.className='it';const s=document.createElement('span');s.textContent=t;if(sub){const m=document.createElement('small');m.textContent=sub;s.appendChild(m)}d.appendChild(s);
-  if(btn){const b=document.createElement('button');b.className='btn s';b.textContent=btn;b.disabled=!!dis;b.onclick=fn;d.appendChild(b)}return d}
-function renderLoja(){const B=q('#lBody');B.innerHTML='';const L=PAY.list(),by=k=>L.find(x=>x[0]===k);
+  if(btn){const b=document.createElement('button');b.className='btn s';b.textContent=btn;b.disabled=!!dis;b.addEventListener('click',fn);d.appendChild(b)}return d}
+function renderLoja(){const B=q('#lBody');B.textContent='';const L=PAY.list(),by=k=>L.find(x=>x[0]===k);
   const h=t=>{const e=document.createElement('h4');e.textContent=t;B.appendChild(e)};
   const pr=promoPct();if(pr){const p=document.createElement('p');p.className='note';p.style.color='#ffcf8a';p.textContent='Promoção -'+Math.round(pr*100)+'% em todos os itens (menos Modo World).';B.appendChild(p)}
   h('Passe Premium');const ps=by('passe'),l=PAY.left('passe');
@@ -102,15 +101,15 @@ function renderLoja(){const B=q('#lBody');B.innerHTML='';const L=PAY.list(),by=k
   if(!PAY.has('world')){h('Online');const w=by('world');B.appendChild(row('Modo World (online)',fmtKz(w[2])+' · para sempre','Comprar',()=>openPay('world')))}
   h('Aparência');B.appendChild(row('Trajes, cabelos e acessórios','Compra individual de 1 a 3 $ ou todos com o Passe','Ver',()=>openCustom()));
   h('Ganhar dinheiro do jogo');const n=advDone();B.appendChild(row('Ver um anúncio · +'+AD_REWARD+' Kz','Hoje: '+n+' de '+AD_MAX,'Ver',showAd,n>=AD_MAX))}
-q('#lBack').onclick=()=>toMenu();
+q('#lBack').addEventListener('click',()=>toMenu());
 const bM=q('#menu .side #bCust');
-if(bM){const b=document.createElement('button');b.className='btn s';b.id='bLoja';b.textContent='Loja e Passe';bM.after(b);b.onclick=()=>{showScr('loja');renderLoja()}}
+if(bM){const b=document.createElement('button');b.className='btn s';b.id='bLoja';b.textContent='Loja e Passe';bM.after(b);b.addEventListener('click',()=>{showScr('loja');renderLoja()})}
 
 /* ---------- anúncio com recompensa ---------- */
-const adv=document.createElement('div');adv.id='adv';adv.innerHTML='<div class="box"><div class="cd" id="aT"></div><div class="tx" id="aX"></div><a class="btn s" id="aL" target="_blank" rel="noopener">Abrir</a><button class="btn" id="aOk" disabled></button><button class="btn s ghost" id="aX2">Fechar</button></div>';document.body.appendChild(adv);
+const adv=document.createElement('div');adv.id='adv';adv.append(dom('div',{class:'box'},dom('div',{class:'cd',id:'aT'}),dom('div',{class:'tx',id:'aX'}),dom('a',{class:'btn s',id:'aL',target:'_blank',rel:'noopener noreferrer'},'Abrir'),dom('button',{class:'btn',id:'aOk',disabled:true}),dom('button',{class:'btn s ghost',id:'aX2'},'Fechar')));document.body.appendChild(adv);
 let advT=0;
 function showAd(){if(advDone()>=AD_MAX)return;const a=adList()[Math.floor(Math.random()*adList().length)];let s=AD_SECS;
-  q('#aX').textContent=a.t;const L=q('#aL');L.href=a.u||'#';L.textContent=a.c||'Abrir';q('#aT').textContent='Anúncio de parceiro';
+  q('#aX').textContent=a.t;const L=q('#aL');const u=safeUrl(a.u);if(u)L.href=u;else L.removeAttribute('href');L.textContent=a.c||'Abrir';q('#aT').textContent='Anúncio de parceiro';
   const ok=q('#aOk');ok.disabled=true;ok.textContent='Aguarda '+s+' s';adv.classList.add('on');clearInterval(advT);
   advT=setInterval(()=>{s--;if(s>0){ok.textContent='Aguarda '+s+' s';return}clearInterval(advT);ok.disabled=false;ok.textContent='Receber '+AD_REWARD+' Kz'},1000);
   ok.onclick=()=>{if(ok.disabled)return;if(advDone()<AD_MAX){localStorage.setItem('pm_adv_'+today(),String(advDone()+1));localStorage.setItem('pm_bonus',String((+localStorage.getItem('pm_bonus')||0)+AD_REWARD))}adv.classList.remove('on');renderLoja();};

@@ -1,21 +1,22 @@
 /* Perfil com foto, pesquisa de jogadores, classificação com fotos. */
 (function(){
 const q=s=>document.querySelector(s);
-const esc=s=>String(s==null?'':s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
 const uid=()=>(AUTH.user&&AUTH.user.uid)||'x';
 const online=()=>AUTH.live()&&AUTH.user&&!AUTH.user.local;
 const AV={};          /* uid -> {src,img,st} */
 const AVK='pm_av_';
-/* a foto vem de outros jogadores: só aceita uma imagem em base64, nada que possa fugir do atributo HTML */
-const okPhoto=s=>typeof s==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/]+=*$/.test(s);
+/* a foto vem de outros jogadores: só aceita imagem raster em base64 (ver safeImg em dom.js) */
+const okPhoto=s=>!!safeImg(s);
+/* o uid pode vir da sala online: nunca o colar no caminho da base de dados sem validar */
+const okUid=u=>typeof u==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(u);
 function setSrc(u,src){const o=AV[u]||(AV[u]={});if(!okPhoto(src)){o.src=null;o.st=3;return}o.src=src;o.st=2;const im=new Image();im.onload=()=>{o.img=im;try{R3&&R3.txt&&[...R3.txt.keys()].forEach(k=>{if(k.indexOf('ptag|')===0)R3.txt.delete(k)})}catch(e){}};im.src=src}
 window.AVload=function(u){if(!u)return;const o=AV[u];if(o&&o.st)return;AV[u]={st:1};
   if(u===uid()){const l=localStorage.getItem(AVK+u);if(l){setSrc(u,l);return}}
-  if(!online()){AV[u]={st:3};return}
+  if(!online()||!okUid(u)){AV[u]={st:3};return}
   DB.get('profiles/'+u+'/p').then(p=>{if(typeof p==='string'&&p.indexOf('data:image/')===0)setSrc(u,p);else AV[u]={st:3}}).catch(()=>{AV[u]={st:0}})};
 window.AVH=function(u,size,name){size=size||28;AVload(u);const o=AV[u];
-  if(o&&o.src)return '<img src="'+o.src+'" width="'+size+'" height="'+size+'" style="border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px">';
-  return '<span style="display:inline-grid;place-items:center;width:'+size+'px;height:'+size+'px;border-radius:50%;background:rgba(120,160,255,.25);font:700 '+Math.round(size*.45)+'px system-ui;margin-right:6px;vertical-align:middle">'+esc((name||'?').trim().charAt(0).toUpperCase())+'</span>'};
+  if(o&&o.src)return dom('img',{src:o.src,width:size,height:size,alt:'',style:'border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px'});
+  return dom('span',{style:'display:inline-grid;place-items:center;width:'+size+'px;height:'+size+'px;border-radius:50%;background:rgba(120,160,255,.25);font:700 '+Math.round(size*.45)+'px system-ui;margin-right:6px;vertical-align:middle'},String(name||'?').trim().charAt(0).toUpperCase())};
 /* etiqueta 3D com foto */
 window.AVT=function(n,col){const u=n.pu,o=AV[u];if(!o||!o.img)return null;const key='ptag|'+n.name+'|'+u+'|'+(col||'');let r=R3.txt.get(key);if(r)return r;
   const c=document.createElement('canvas');c.width=320;c.height=64;const x=c.getContext('2d');
@@ -47,43 +48,48 @@ css.textContent=`#comm .side{width:min(440px,100%);max-height:100%;overflow-y:au
 #comm input[type=search]{height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(6,20,27,.5);color:#fff;font:500 16px var(--tx);padding:0 14px;width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text}`;
 document.head.appendChild(css);
 const sec=document.createElement('section');sec.id='comm';sec.className='scr';
-sec.innerHTML='<div class="side glass"><h3>Comunidade</h3><div class="tabs2"><button data-t="p">Perfil</button><button data-t="s">Procurar</button><button data-t="r">Ranking</button><button data-t="a">Conquistas</button></div><div id="cBody2"></div><button class="btn s ghost" id="cmBack">Voltar</button></div>';
+sec.append(dom('div',{class:'side glass'},dom('h3',null,'Comunidade'),
+  dom('div',{class:'tabs2'},[['p','Perfil'],['s','Procurar'],['r','Ranking'],['a','Conquistas']].map(([t,n])=>dom('button',{'data-t':t},n))),
+  dom('div',{id:'cBody2'}),dom('button',{class:'btn s ghost',id:'cmBack'},'Voltar')));
 document.body.appendChild(sec);
 const body=()=>q('#cBody2');
 function tab(t){sec.querySelectorAll('.tabs2 button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));({p:vPerfil,s:()=>window.searchInto?searchInto(body()):vSearch(),r:()=>window.rankInto?rankInto(body()):vRank(),a:vAch})[t]()}
-sec.querySelectorAll('.tabs2 button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
-q('#cmBack').onclick=()=>toMenu();
+sec.querySelectorAll('.tabs2 button').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.t)));
+q('#cmBack').addEventListener('click',()=>toMenu());
 function vPerfil(){const B=body(),u=uid(),nm=AUTH.user.name||AUTH.user.email||'Jogador';AVload(u);const o=AV[u];
-  B.innerHTML='<div class="me">'+(o&&o.src?'<img class="big" src="'+o.src+'">':'<div class="big">'+esc(nm.charAt(0).toUpperCase())+'</div>')+'<b style="font-size:18px;color:#fff">'+esc(nm)+'</b><span class="sub">'+esc(AUTH.user.email||'')+'</span>'+
-   '<button class="btn" id="pFoto">Escolher foto</button><input id="pFile" type="file" accept="image/*" hidden><p class="sub" id="pMsg2">A foto aparece para os outros jogadores, nas salas e na pesquisa.</p></div>';
-  q('#pFoto').onclick=()=>q('#pFile').click();
-  q('#pFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const m=q('#pMsg2');m.textContent='A preparar a foto…';
+  fill(B,dom('div',{class:'me'},o&&o.src?dom('img',{class:'big',src:o.src,alt:''}):dom('div',{class:'big'},nm.charAt(0).toUpperCase()),
+    dom('b',{style:'font-size:18px;color:#fff'},nm),dom('span',{class:'sub'},AUTH.user.email||''),
+    dom('button',{class:'btn',id:'pFoto'},'Escolher foto'),dom('input',{id:'pFile',type:'file',accept:'image/*',hidden:true}),
+    dom('p',{class:'sub',id:'pMsg2'},'A foto aparece para os outros jogadores, nas salas e na pesquisa.')));
+  q('#pFoto').addEventListener('click',()=>q('#pFile').click());
+  q('#pFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const m=q('#pMsg2');m.textContent='A preparar a foto…';
     try{const d=await toAvatar(f);localStorage.setItem(AVK+u,d);setSrc(u,d);if(online()){await saveProfile({p:d});localStorage.setItem('pm_avs_'+u,String(d.length));m.textContent='Foto guardada. Os outros jogadores já a veem.'}else m.textContent='Foto guardada neste telemóvel. Entra com conta online para os outros a verem.';
-      setTimeout(vPerfil,600)}catch(er){m.textContent=er.message||'Não foi possível guardar a foto.'}}}
+      setTimeout(vPerfil,600)}catch(er){m.textContent=er.message||'Não foi possível guardar a foto.'}})}
 let st=0;
-function vSearch(){const B=body();B.innerHTML='<input type="search" id="sQ" placeholder="Procurar jogador pelo nome" maxlength="20"><div id="sR"></div>';
-  q('#sQ').oninput=()=>{clearTimeout(st);st=setTimeout(doSearch,350)};if(!online())q('#sR').innerHTML='<p class="sub">A pesquisa precisa de uma conta online.</p>'}
-async function doSearch(){const R=q('#sR');if(!R)return;const t=q('#sQ').value.trim().toLowerCase().replace(/[<>&"\\]/g,'');if(t.length<2){R.innerHTML='<p class="sub">Escreve pelo menos 2 letras.</p>';return}
-  if(!online()){R.innerHTML='<p class="sub">A pesquisa precisa de uma conta online.</p>';return}
-  R.innerHTML='<p class="sub">A procurar…</p>';
+const note=t=>dom('p',{class:'sub'},t);
+function vSearch(){const B=body();fill(B,dom('input',{type:'search',id:'sQ',placeholder:'Procurar jogador pelo nome',maxlength:20}),dom('div',{id:'sR'}));
+  q('#sQ').addEventListener('input',()=>{clearTimeout(st);st=setTimeout(doSearch,350)});if(!online())fill(q('#sR'),note('A pesquisa precisa de uma conta online.'))}
+async function doSearch(){const R=q('#sR');if(!R)return;const t=q('#sQ').value.trim().toLowerCase().replace(/[<>&"\\]/g,'');if(t.length<2){fill(R,note('Escreve pelo menos 2 letras.'));return}
+  if(!online()){fill(R,note('A pesquisa precisa de uma conta online.'));return}
+  fill(R,note('A procurar…'));
   try{const tk=await AUTH.token();const u=CFG.dbUrl+'/profiles.json?orderBy='+encodeURIComponent('"l"')+'&startAt='+encodeURIComponent('"'+t+'"')+'&endAt='+encodeURIComponent('"'+t+'\uf8ff"')+'&limitToFirst=20&auth='+tk;
     const r=await fetch(u);if(!r.ok)throw Error('x');const o=await r.json()||{};const L=Object.entries(o).filter(([k,v])=>v&&v.n);
-    if(!L.length){R.innerHTML='<p class="sub">Nenhum jogador encontrado.</p>';return}
+    if(!L.length){fill(R,note('Nenhum jogador encontrado.'));return}
     L.forEach(([k,v])=>{if(v.p&&!AV[k])setSrc(k,v.p)});
-    R.innerHTML='';for(const [k,v] of L){const d=document.createElement('div');d.className='li';d.innerHTML='<span class="nm">'+AVH(k,34,v.n)+'<span>'+esc(v.n)+'<small>'+(k===uid()?'és tu':'jogador')+'</small></span></span><i id="sc_'+k+'"></i>';R.appendChild(d);
-      DB.get('rank/'+k).then(x=>{const e=document.getElementById('sc_'+k);if(e&&x&&x.s)e.textContent=x.s+' pts'}).catch(()=>{})}
-  }catch(e){R.innerHTML='<p class="sub">Não foi possível pesquisar agora.</p>'}}
-async function vRank(){const B=body();B.innerHTML='<p class="sub">A carregar…</p>';
-  try{if(!online()){B.innerHTML='<p class="sub">A classificação precisa de uma conta online.</p>';return}
+    R.textContent='';for(const [k,v] of L){const sc=dom('i');R.append(dom('div',{class:'li'},dom('span',{class:'nm'},AVH(k,34,v.n),dom('span',null,v.n,dom('small',null,k===uid()?'és tu':'jogador'))),sc));
+      DB.get('rank/'+k).then(x=>{if(x&&x.s)sc.textContent=x.s+' pts'}).catch(()=>{})}
+  }catch(e){fill(R,note('Não foi possível pesquisar agora.'))}}
+async function vRank(){const B=body();fill(B,note('A carregar…'));
+  try{if(!online()){fill(B,note('A classificação precisa de uma conta online.'));return}
     const r=await DB.get('rank')||{};const L=Object.entries(r).filter(([k,v])=>v&&typeof v.s==='number').sort((a,b)=>b[1].s-a[1].s).slice(0,15);
-    if(!L.length){B.innerHTML='<p class="sub">Ainda sem pontuações. Foge ou termina a história para entrares.</p>';return}
-    B.innerHTML='';L.forEach(([k,v],i)=>{const d=document.createElement('div');d.className='li';d.innerHTML='<span class="nm"><b style="width:26px">'+(i+1)+'.</b>'+AVH(k,32,v.n)+'<span>'+esc(v.n)+'<small>'+(v.m==='story'?'História':'Fuga')+' · dia '+(Number(v.d)||'?')+'</small></span></span><i>'+Number(v.s)+'</i>';B.appendChild(d)});
-    const meIdx=L.findIndex(([k])=>k===uid());if(meIdx>=0)B.insertAdjacentHTML('afterbegin','<p class="sub">Estás em '+(meIdx+1)+'º lugar.</p>')}catch(e){B.innerHTML='<p class="sub">Não foi possível carregar a classificação.</p>'}}
+    if(!L.length){fill(B,note('Ainda sem pontuações. Foge ou termina a história para entrares.'));return}
+    B.textContent='';L.forEach(([k,v],i)=>{B.append(dom('div',{class:'li'},dom('span',{class:'nm'},dom('b',{style:'width:26px'},(i+1)+'.'),AVH(k,32,v.n),dom('span',null,v.n,dom('small',null,(v.m==='story'?'História':'Fuga')+' · dia '+(Number(v.d)||'?')))),dom('i',null,Number(v.s))))});
+    const meIdx=L.findIndex(([k])=>k===uid());if(meIdx>=0)B.prepend(note('Estás em '+(meIdx+1)+'º lugar.'))}catch(e){fill(B,note('Não foi possível carregar a classificação.'))}}
 function vAch(){const B=body();const X=window.STX||{ACH:[],getAch:()=>({})},a=X.getAch();
-  B.innerHTML=X.ACH.map(([id,n,d])=>'<div class="li'+(a[id]?'':' off')+'"><span>'+(a[id]?'★ ':'☆ ')+esc(n)+'<small>'+esc(d)+'</small></span><i>'+(a[id]?'feito':'')+'</i></div>').join('')}
+  fill(B,X.ACH.map(([id,n,d])=>dom('div',{class:'li'+(a[id]?'':' off')},dom('span',null,(a[id]?'★ ':'☆ ')+n,dom('small',null,d)),dom('i',null,a[id]?'feito':''))))}
 /* botão no menu (substitui "Conquistas e classificação") */
 const old=q('#bMore');if(old){old.textContent='Perfil e jogadores';old.onclick=()=>{showScr('comm');tab('p')}}
 window.openComm=t=>{showScr('comm');tab(t||'p')};
 /* fotos na lista da sala */
-if(typeof friendsPanel==='function'){const _fp=friendsPanel;friendsPanel=function(){_fp.apply(this,arguments);try{const ps=peersList(),B=q('#pB');if(B&&ps.length){B.querySelectorAll('p').forEach(p=>{const b=p.querySelector('b');if(!b)return;const nm=p.textContent.replace(/^●\s*/,'').split(' · ')[0].trim();const pe=ps.find(x=>(x.name||'Amigo')===nm);if(pe&&pe.pu)b.insertAdjacentHTML('beforebegin',AVH(pe.pu,22,nm))})}}catch(e){}}}
+if(typeof friendsPanel==='function'){const _fp=friendsPanel;friendsPanel=function(){_fp.apply(this,arguments);try{const ps=peersList(),B=q('#pB');if(B&&ps.length){B.querySelectorAll('p').forEach(p=>{const b=p.querySelector('b');if(!b)return;const nm=p.textContent.replace(/^●\s*/,'').split(' · ')[0].trim();const pe=ps.find(x=>(x.name||'Amigo')===nm);if(pe&&pe.pu)b.before(AVH(pe.pu,22,nm))})}}catch(e){}}}
 })();

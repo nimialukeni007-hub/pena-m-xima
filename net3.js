@@ -149,8 +149,8 @@ function feed(kind,obj){
 function applyNd(st){
   if(!st)return;
   for(const n of NPC){const r=st[n.nid];if(!r)continue;
-    n.name=r[3];n.skin=r[0];n.hair=r[1];n.suit=r[2];n.big=r[4]||1;n.work=r[5]||null;
-    if(r[6]&&typeof GANG!=='undefined'&&GANG[r[6]]){n.gang=r[6];n.band=GANG[r[6]].c}
+    n.name=clean(r[3],40);n.skin=r[0];n.hair=r[1];n.suit=r[2];n.big=r[4]||1;n.work=r[5]||null;
+    if(typeof r[6]==='string'&&typeof GANG!=='undefined'&&Object.prototype.hasOwnProperty.call(GANG,r[6])){n.gang=r[6];n.band=GANG[r[6]].c}
     if(R3.chars)R3.chars.delete(n)}
 }
 function ids(){if(NPC.some(n=>n.nid!=null))return;let i=0;for(const n of NPC)if(!n.cop)n.nid=i++}

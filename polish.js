@@ -12,13 +12,15 @@ function fit(){try{const hR=document.getElementById('hR'),bU=document.getElement
 setInterval(fit,600);addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));
 /* tutorial */
 const KEY='pm_tut1',STEPS=[
- ['Bem-vindo à Pena Máxima','<p>Estás preso. O objetivo: sobreviver, ganhar respeito e, se conseguires, fugir.</p><p>Vamos ver o essencial em 30 segundos.</p>'],
- ['Mover e olhar','<p><b>Lado esquerdo do ecrã:</b> andar.<br><b>Lado direito:</b> arrasta para olhar à volta.<br><b>CORRER</b> gasta energia.</p>'],
- ['Agir','<p><b>AÇÃO</b> abre portas, fala com pessoas e apanha coisas.<br><b>SOCO</b> e <b>CHUTE</b> servem para lutar. Cuidado: bater perto de guardas sobe a SUSPEITA.<br><b>USAR</b> e <b>MÃO</b> usam o item que levas.</p>'],
- ['Sobreviver','<p>Vigia <b>VIDA</b>, <b>ENERGIA</b> e <b>COMIDA</b>. Come na cantina e dorme na cela.<br>Os presos têm vontade própria: alguns ajudam, outros roubam ou pedem protecção. Escolhe bem com quem falas.</p>']];
+ ['Bem-vindo à Pena Máxima',[['Estás preso. O objetivo: sobreviver, ganhar respeito e, se conseguires, fugir.'],['Vamos ver o essencial em 30 segundos.']]],
+ ['Mover e olhar',[['*Lado esquerdo do ecrã:',' andar.\n','*Lado direito:',' arrasta para olhar à volta.\n','*CORRER',' gasta energia.']]],
+ ['Agir',[['*AÇÃO',' abre portas, fala com pessoas e apanha coisas.\n','*SOCO',' e ','*CHUTE',' servem para lutar. Cuidado: bater perto de guardas sobe a SUSPEITA.\n','*USAR',' e ','*MÃO',' usam o item que levas.']]],
+ ['Sobreviver',[['Vigia ','*VIDA',', ','*ENERGIA',' e ','*COMIDA','. Come na cantina e dorme na cela.\nOs presos têm vontade própria: alguns ajudam, outros roubam ou pedem protecção. Escolhe bem com quem falas.']]]];
+/* texto fixo do tutorial: «*» marca negrito, «\n» muda de linha */
+const rich=ps=>ps.map(parts=>dom('p',{style:'white-space:pre-line'},parts.map(t=>t[0]==='*'?dom('b',null,t.slice(1)):t)));
 function show(i){if(i>=STEPS.length){try{localStorage.setItem(KEY,'1')}catch(e){}return}
   if(typeof openPanel!=='function')return;
-  openPanel(STEPS[i][0],STEPS[i][1],[{t:i<STEPS.length-1?'Seguinte':'Começar',f:()=>{closePanel();setTimeout(()=>show(i+1),250)}},{t:'Saltar tutorial',f:()=>{closePanel();try{localStorage.setItem(KEY,'1')}catch(e){}}}])}
+  openPanel(STEPS[i][0],rich(STEPS[i][1]),[{t:i<STEPS.length-1?'Seguinte':'Começar',f:()=>{closePanel();setTimeout(()=>show(i+1),250)}},{t:'Saltar tutorial',f:()=>{closePanel();try{localStorage.setItem(KEY,'1')}catch(e){}}}])}
 if(typeof begin==='function'){const _b=begin;begin=function(){const r=_b.apply(this,arguments);let seen=0;try{seen=localStorage.getItem(KEY)}catch(e){}
   if(!seen)setTimeout(()=>{if(typeof panelOpen==='undefined'||!panelOpen)show(0)},2200);setTimeout(fit,500);return r}}
 /* menu: qualidade + rever tutorial */
@@ -35,12 +37,13 @@ if(typeof menuPanel==='function'){const _m=menuPanel;menuPanel=function(){_m.app
 /* cópia de segurança do progresso: código de texto para guardar/colar */
 function bkPanel(){let cur='';try{cur=localStorage.getItem(SAVEKEY)||''}catch(e){}
   const code=cur?btoa(unescape(encodeURIComponent(cur))):'';
-  openPanel('Cópia de segurança','<p>Guarda este código (ex.: nas notas do telemóvel). Se perderes o progresso, cola-o para recuperar.</p><textarea id="pmBk" style="width:100%;height:90px;font-size:11px;border-radius:10px;padding:8px;background:#0b0e14;color:#fff;border:1px solid #444">'+code+'</textarea>',[
+  const T='width:100%;font-size:11px;border-radius:10px;padding:8px;background:#0b0e14;color:#fff;border:1px solid #444;';
+  openPanel('Cópia de segurança',[dom('p',null,'Guarda este código (ex.: nas notas do telemóvel). Se perderes o progresso, cola-o para recuperar.'),dom('textarea',{id:'pmBk',style:T+'height:90px'},code)],[
    {t:'Copiar código',f:()=>{const t=document.getElementById('pmBk');t.select();try{navigator.clipboard.writeText(t.value);toast('Copiado')}catch(e){document.execCommand&&document.execCommand('copy')}}},
    {t:'Restaurar do código colado',f:()=>{try{const v=document.getElementById('pmBk').value.trim();const j=decodeURIComponent(escape(atob(v)));JSON.parse(j);localStorage.setItem(SAVEKEY,j);toast('Progresso restaurado. Volta ao ecrã inicial e carrega Continuar.')}catch(e){toast('Código inválido')}}},
    {t:'Voltar',f:menuPanel}])}
 function logPanel(){const l=window.PMLOG().slice(-12).join('\n')||'Sem erros registados.';
-  openPanel('Relatório de erros','<p>Se algo falhar, envia isto ao criador.</p><textarea id="pmLg" readonly style="width:100%;height:150px;font-size:11px;border-radius:10px;padding:8px;background:#0b0e14;color:#fff;border:1px solid #444">'+l+'</textarea>',[{t:'Copiar',f:()=>{const t=document.getElementById('pmLg');t.select();try{navigator.clipboard.writeText(t.value);toast('Copiado')}catch(e){}}},{t:'Voltar',f:menuPanel}])}
+  openPanel('Relatório de erros',[dom('p',null,'Se algo falhar, envia isto ao criador.'),dom('textarea',{id:'pmLg',readonly:true,style:'width:100%;height:150px;font-size:11px;border-radius:10px;padding:8px;background:#0b0e14;color:#fff;border:1px solid #444'},l)],[{t:'Copiar',f:()=>{const t=document.getElementById('pmLg');t.select();try{navigator.clipboard.writeText(t.value);toast('Copiado')}catch(e){}}},{t:'Voltar',f:menuPanel}])}
 /* registo de erros (últimos 30, local) */
 const LOG=[];function lg(m){LOG.push(new Date().toISOString().slice(11,19)+' '+String(m).slice(0,160));if(LOG.length>30)LOG.shift();try{localStorage.setItem('pm_log',JSON.stringify(LOG))}catch(e){}}
 addEventListener('error',e=>lg(e.message+' @'+(e.filename||'').split('/').pop()+':'+e.lineno));addEventListener('unhandledrejection',e=>lg('promise '+(e.reason&&e.reason.message||e.reason)));

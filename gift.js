@@ -28,17 +28,21 @@ const _al=afterLogin;afterLogin=async function(){const r=await _al.apply(this,ar
 const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 function fmt(s){s=norm(s);if(s.slice(0,2)!=='PM')return null;const b=s.slice(2);if(b.length!==12)return null;const c='PM-'+b.slice(0,4)+'-'+b.slice(4,8)+'-'+b.slice(8);return /^PM-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(c)?c:null}
 const lock=()=>{try{return JSON.parse(localStorage.getItem('pm_gl')||'{"n":0,"u":0}')}catch(e){return{n:0,u:0}}};
+/* leitura: reclama o código (só um jogador consegue) e lê o cartão. Quem decide são as regras da base de dados. */
+async function readCard(code){try{await DB.f('giftclaim/'+code,'PUT',{uid:me(),t:SV})}catch(e){}
+  try{return await DB.get('giftcards/'+code)}catch(e){return null}}
+/* escrita atómica: apaga o cartão e cria o resgate; as regras recusam valores diferentes dos do cartão */
+const commitCard=(code,card)=>DB.f('','PATCH',{['giftcards/'+code]:null,['users/'+me()+'/gifts/'+code]:{k:card.k,v:card.v,n:String(card.name||'').slice(0,60),t:SV}});
 async function redeem(raw){if(!online())throw Error('Entra com uma conta online para resgatar.');
+  /* travão local (só conforto): a proteção real são os 32^12 códigos possíveis e as regras */
   const l=lock();if(l.u>Date.now())throw Error('Demasiadas tentativas. Tenta daqui a '+Math.ceil((l.u-Date.now())/60000)+' min.');
   const code=fmt(raw);if(!code){fail(l);throw Error('Código inválido. Formato: PM-XXXX-XXXX-XXXX')}
-  try{await DB.f('giftclaim/'+code,'PUT',{uid:me(),t:SV})}catch(e){}
-  let card=null;try{card=await DB.get('giftcards/'+code)}catch(e){}
+  const card=await readCard(code);
   if(!card||!card.k||card.v==null){fail(l);throw Error('Código inexistente ou já utilizado.')}
   const t=[card.k,card.v,'','',card.name||(card.k==='c'?card.v+' Kz no jogo':card.k==='p'?'Passe Premium 30 dias':'Produto')];
-  try{await DB.f('','PATCH',{['giftcards/'+code]:null,['users/'+me()+'/gifts/'+code]:{k:card.k,v:card.v,n:String(card.name||'').slice(0,60),t:SV}})}
+  try{await commitCard(code,card)}
   catch(e){fail(l);throw Error('Código inexistente ou já utilizado.')}
   localStorage.setItem('pm_gl','{"n":0,"u":0}');await load();
-  
   return t}
 function fail(l){l.n=(l.n||0)+1;if(l.n>=5){l.u=Date.now()+5*60000;l.n=0}localStorage.setItem('pm_gl',JSON.stringify(l))}
 
@@ -57,9 +61,9 @@ q('#gcB').onclick=()=>toMenu();
 const bl=q('#menu .side #bPhone')||q('#menu .side #bLoja')||q('#menu .side #bCust');
 if(bl){const b=document.createElement('button');b.className='btn s';b.id='bGift';b.textContent='Gift card';bl.after(b);b.onclick=()=>{showScr('gc');q('#gcM').textContent=''}}
 })();
-/* aviso push ao admin quando entra um pedido de compra (ntfy.sh) */
+/* aviso push ao admin quando entra um pedido de compra (ntfy.sh).
+   O tópico está em config.js, que é público: por isso o aviso não leva item, valor nem referência. */
 (function(){const _rq=PAY.request;PAY.request=async function(item,method,ref){const r=await _rq.apply(PAY,arguments);
-  try{if(CFG.ntfy&&AUTH.live()&&AUTH.user&&!AUTH.user.local){const it=PAY.list().find(x=>x[0]==item)||[];
-    const body='Item: '+(it[1]||item)+'\nValor: '+(it[3]?it[3]+' USD':'')+' ('+(it[2]||'')+' Kz)\nMetodo: '+method+'\nRef: '+ref;
-    fetch('https://ntfy.sh/'+CFG.ntfy+'?title='+encodeURIComponent('Nova compra Pena Maxima')+'&priority=high&tags=moneybag',{method:'POST',body}).catch(()=>{})}}catch(e){}
+  try{if(CFG.ntfy&&AUTH.live()&&AUTH.user&&!AUTH.user.local){
+    fetch('https://ntfy.sh/'+encodeURIComponent(CFG.ntfy)+'?title='+encodeURIComponent('Nova compra Pena Maxima')+'&priority=high&tags=moneybag',{method:'POST',body:'Há um pedido novo. Abre o painel admin para ver.'}).catch(()=>{})}}catch(e){}
   return r}})();

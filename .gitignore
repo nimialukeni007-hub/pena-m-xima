@@ -1,0 +1,32 @@
+# segredos e chaves (nunca no repositório, que é público)
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*serviceaccount*.json
+*service-account*.json
+*firebase-adminsdk*.json
+client_secret*.json
+secrets.*
+
+# cópias e exportações da base de dados (têm emails de jogadores)
+*-export.json
+*-rtdb-export*
+*dump*
+*backup*
+*.bak
+*.sql
+*.csv
+
+# ferramentas e lixo local
+node_modules/
+.firebase/
+firebase-debug.log*
+*.log
+*.zip
+.DS_Store
+Thumbs.db

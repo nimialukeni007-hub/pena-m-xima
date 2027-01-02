@@ -78,9 +78,8 @@ function persist(){try{if(ST.on)localStorage.setItem('pm_story_st',JSON.stringif
 function restore(){try{const d=JSON.parse(localStorage.getItem('pm_story_st')||'null');if(d){ST.c=d.c||{};ST.ev=d.ev||{};ST.ok=d.ok||{}}else ST.reset()}catch(e){ST.reset()}}
 let objTxt='';
 function drawObj(){if(!ST.on||!G.started||G.over){objEl.classList.remove('on');return}const d=DAY[Math.min(12,S.day)];if(!d){objEl.classList.remove('on');return}
-  let h='<b>Dia '+S.day+' · '+d.t+'</b>';d.obj.forEach((o,i)=>{const ok=ST.ok[S.day+':'+i];h+='<div class="'+(ok?'d':'')+'">'+(ok?'✓ ':'○ ')+o[0]+'</div>'});
-  if(d.obj.every((o,i)=>ST.ok[S.day+':'+i])&&S.day<12)h+='<div class="d">Dia completo: dorme para avançar.</div>';
-  if(h!==objTxt){objTxt=h;objEl.innerHTML=h}objEl.classList.add('on')}
+  const done=d.obj.map((o,i)=>!!ST.ok[S.day+':'+i]),all=done.every(Boolean)&&S.day<12,key=S.day+'|'+done.join()+'|'+all;
+  if(key!==objTxt){objTxt=key;fill(objEl,dom('b',null,'Dia '+S.day+' · '+d.t),d.obj.map((o,i)=>dom('div',{class:done[i]?'d':''},(done[i]?'✓ ':'○ ')+o[0])),all?dom('div',{class:'d'},'Dia completo: dorme para avançar.'):null)}objEl.classList.add('on')}
 function evalObj(){const d=DAY[Math.min(12,S.day)];if(!d)return;d.obj.forEach((o,i)=>{const k=S.day+':'+i;if(!ST.ok[k]&&o[1]()){ST.ok[k]=1;P.money+=15;P.rep+=.4;banner('Objetivo cumprido: '+o[0],'#9fe3a0',2800);sfx('ok');fx.push({x:P.x,z:P.z,s:P.scene,t:1.2,txt:'+15 Kz',col:'#ffe08a'})}})}
 
 /* ---------- eventos ---------- */
@@ -96,7 +95,7 @@ function ambush(){ST.ev.ambush=1;G.paused=true;try{closePanel()}catch(e){}
   const z=NPC.findIndex(n=>n.isZeca);if(z>=0)NPC.splice(z,1);
   cine(AMBUSH,()=>storyEnd('Fim da parte 1','Perdeste o plano e o Zeca. Mas agora sabes que alguém pagou para te calar. Quem foi o Responsável? Isso fica para a próxima parte.'))}
 function storyEnd(t,p){G.over=true;G.paused=true;try{localStorage.removeItem(SAVEKEY);localStorage.removeItem('pm_story_st')}catch(e){}
-  q('#endT').textContent=t;q('#endP').textContent=p;q('#endS').innerHTML='Dia '+S.day+' · Respeito '+Math.round(P.rep)+' · Força '+P.str.toFixed(1)+' · Combates '+G.stats.fights;q('#end').classList.add('on');sfx('ok');rankSend('story',2500+Math.round(P.rep*20+P.str*5))}
+  q('#endT').textContent=t;q('#endP').textContent=p;q('#endS').textContent='Dia '+S.day+' · Respeito '+Math.round(P.rep)+' · Força '+P.str.toFixed(1)+' · Combates '+G.stats.fights;q('#end').classList.add('on');sfx('ok');rankSend('story',2500+Math.round(P.rep*20+P.str*5))}
 
 /* ---------- ciclo ---------- */
 let acc=0,lastFood=null,lastScene=null,lastX=0,stepT=0,rivT=0,achT=0;
@@ -129,13 +128,13 @@ const _op=openPanel;openPanel=function(t,h,b){if(ST.on&&/^Zeca/.test(t)){const z
   b.splice(0,0,...ex)}return _op(t,h,b)};
 const zNpc=()=>NPC.find(n=>n.isZeca)||{};
 function dirPanel(n){const L=['Mantém-te longe de problemas, recluso.','Ordens vêm de cima. Eu só as cumpro.','Alguém muito importante pediu para te vigiarem.'];openPanel('Director Matoso · Posto',
-  '<p><i>“'+L[(S.day||1)%3]+'”</i></p><p class="sm">Dá-te pena e castigos. Se te meteres em confusão, ele sabe.</p>',[{t:'Ver a minha pena ('+Math.max(0,Math.round(G.sentence))+' dias)',f:()=>{toast('Pena restante: '+Math.round(G.sentence)+' dias.');closePanel()}},{t:'Sair',f:closePanel}])}
+  [dom('p',null,dom('i',null,'“'+L[(S.day||1)%3]+'”')),dom('p',{class:'sm'},'Dá-te pena e castigos. Se te meteres em confusão, ele sabe.')],[{t:'Ver a minha pena ('+Math.max(0,Math.round(G.sentence))+' dias)',f:()=>{toast('Pena restante: '+Math.round(G.sentence)+' dias.');closePanel()}},{t:'Sair',f:closePanel}])}
 const MK=['colher','alicate','faca','mapa','chave','energetico','suplemento','telemovel'];
-function marketPanel(n){const h=hh();if(h<20&&h>=6&&!(ST.on&&S.day>=9)){openPanel('Tio Bento · Mercado clandestino','<p>O Tio Bento só negoceia à noite, depois das 20:00.</p>',[{t:'Sair',f:closePanel}]);return}
+function marketPanel(n){const h=hh();if(h<20&&h>=6&&!(ST.on&&S.day>=9)){openPanel('Tio Bento · Mercado clandestino',dom('p',null,'O Tio Bento só negoceia à noite, depois das 20:00.'),[{t:'Sair',f:closePanel}]);return}
   const pr=k=>Math.round(ITEMS[k].buy*1.25);const sp=k=>Math.round(ITEMS[k].sell*1.3);
   const b=MK.map(k=>({t:ITEMS[k].n+' — '+pr(k)+' Kz',dis:P.money<pr(k),f:()=>{P.money-=pr(k);addItem(k);sfx('coin');marketPanel(n)}}));
   Object.keys(P.inv).filter(k=>ITEMS[k]&&ITEMS[k].contra&&P.inv[k]>0&&k!=='uniforme').forEach(k=>b.push({t:'Vender '+ITEMS[k].n+' por '+sp(k)+' Kz',f:()=>{takeItem(k);P.money+=sp(k);sfx('coin');marketPanel(n)}}));
-  b.push({t:'Sair',f:closePanel});openPanel('Tio Bento · Mercado clandestino','<p>Tens '+Math.round(P.money)+' Kz. Tudo o que vês é proibido. Não deixes um guarda ver.</p>',b)}
+  b.push({t:'Sair',f:closePanel});openPanel('Tio Bento · Mercado clandestino',dom('p',null,'Tens '+Math.round(P.money)+' Kz. Tudo o que vês é proibido. Não deixes um guarda ver.'),b)}
 Object.assign(ITEMS,{energetico:{n:'Energético',en:60,buy:35,sell:12},suplemento:{n:'Suplemento',str:2.5,buy:60,sell:20}});
 try{if(!NPC.some(n=>n.isMarket))NPC.push(mkNPC({name:'Tio Bento',isMarket:true,fixed:true,talkable:true,scene:'lavandaria',x:260,z:.6,hp:90,suit:'#3a3a3f',pants:'#2a2a2e',skin:'#5a3825',hair:'#777',lk:{hair:0,beard:2,height:.96,build:1.05,acc:['bone']}}))}catch(e){}
 
@@ -148,8 +147,8 @@ function rankSend(mode,score){try{window.RKend&&RKend(mode,score)}catch(e){}}
 const _e0=endGame0;endGame0=function(kind){const was=G.over;_e0.apply(this,arguments);if(!was)rankSend(ST.on?'story':'fuga',(kind==='legal'?1500:3000+Math.max(0,60-S.day)*20)+Math.round(P.rep*10+P.money/5))};
 const more=document.createElement('section');more.id='more';more.className='scr';more.innerHTML='<div class="panel glass"><h3>Conquistas e classificação</h3><div class="row2"><button class="btn s tab" id="mA">Conquistas</button><button class="btn s tab" id="mR">Classificação</button></div><div id="mBody"></div><div class="row"><button class="btn s ghost" id="mBack">Voltar</button></div></div>';
 document.body.appendChild(more);
-function showAch(){const a=getAch();q('#mBody').innerHTML=ACH.map(([id,n,d])=>'<div class="li'+(a[id]?'':' off')+'"><span>'+(a[id]?'★ ':'☆ ')+n+'<br><small>'+d+'</small></span><i>'+(a[id]?'feito':'')+'</i></div>').join('')}
-async function showRank(){const B=q('#mBody');B.textContent='A carregar…';try{if(!AUTH.live()){B.textContent='Classificação só com ligação ao servidor.';return}const r=await DB.get('rank')||{};const L=Object.values(r).filter(x=>x&&typeof x.s==='number').sort((a,b)=>b.s-a.s).slice(0,10);B.innerHTML=L.length?L.map((x,i)=>'<div class="li"><span>'+(i+1)+'. '+String(x.n||'').replace(/[<>&]/g,'')+'<br><small>'+(x.m==='story'?'História':'Fuga')+' · dia '+(x.d||'?')+'</small></span><i>'+x.s+'</i></div>').join(''):'Ainda sem pontuações. Foge ou termina a história para entrares.'}catch(e){B.textContent='Não foi possível carregar a classificação.'}}
+function showAch(){const a=getAch();fill(q('#mBody'),ACH.map(([id,n,d])=>dom('div',{class:'li'+(a[id]?'':' off')},dom('span',null,(a[id]?'★ ':'☆ ')+n,dom('br'),dom('small',null,d)),dom('i',null,a[id]?'feito':''))))}
+async function showRank(){const B=q('#mBody');B.textContent='A carregar…';try{if(!AUTH.live()){B.textContent='Classificação só com ligação ao servidor.';return}const r=await DB.get('rank')||{};const L=Object.values(r).filter(x=>x&&typeof x.s==='number').sort((a,b)=>b.s-a.s).slice(0,10);fill(B,L.length?L.map((x,i)=>dom('div',{class:'li'},dom('span',null,(i+1)+'. '+String(x.n||''),dom('br'),dom('small',null,(x.m==='story'?'História':'Fuga')+' · dia '+(Number(x.d)||'?'))),dom('i',null,x.s))):'Ainda sem pontuações. Foge ou termina a história para entrares.')}catch(e){B.textContent='Não foi possível carregar a classificação.'}}
 q('#mA').onclick=showAch;q('#mR').onclick=showRank;q('#mBack').onclick=()=>toMenu();
 
 /* ---------- menu ---------- */
@@ -161,7 +160,7 @@ if(side&&bPlay){bPlay.textContent='Modo Fuga';
   bS.onclick=()=>{let has=false;try{has=!!localStorage.getItem('pm_story')}catch(e){}
     if(!has)return startStory(false);
     SAVEKEY='pm_story';showScr('none');document.body.classList.add('ingame');G.paused=true;
-    openPanel('Modo História','<p>Tens uma história guardada.</p>',[{t:'Continuar a história',f:()=>{closePanel();startStory(true)}},{t:'Começar de novo (apaga a guardada)',f:()=>{try{localStorage.removeItem('pm_story');localStorage.removeItem('pm_story_st')}catch(e){}closePanel();startStory(false)}},{t:'Voltar ao menu',f:()=>{closePanel();toMenu()}}])}}
+    openPanel('Modo História',dom('p',null,'Tens uma história guardada.'),[{t:'Continuar a história',f:()=>{closePanel();startStory(true)}},{t:'Começar de novo (apaga a guardada)',f:()=>{try{localStorage.removeItem('pm_story');localStorage.removeItem('pm_story_st')}catch(e){}closePanel();startStory(false)}},{t:'Voltar ao menu',f:()=>{closePanel();toMenu()}}])}}
 function startStory(cont){SAVEKEY='pm_story';const go=()=>{begin(cont);ST.on=true;if(cont)restore();else{ST.reset();G.sentence=45;P.money=Math.max(P.money,30)}lastFood=null;objTxt='';setTimeout(()=>{const d=DAY[Math.min(12,S.day)];if(d){banner('Dia '+S.day+': '+d.t,'#ffcf8a',3600);setTimeout(()=>toast(d.intro,6500),1200)}},900)};
   if(cont)go();else{showScr('none');cine(INTRO,go)}}
 window.startStory=startStory;

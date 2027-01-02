@@ -34,7 +34,7 @@ function loadLook(){let l=null;try{l=JSON.parse(store.get(lookKey())||'null')}ca
 function toMenu(){G.started=false;G.paused=true;document.body.classList.remove('ingame');STG.mode='menu';
   const _u=AUTH.user||{};$('#who').textContent=_u.name||_u.email||'';const w=PAY.has('world');$('#bWorld b').textContent=w?'desbloqueado':'bloqueado';$('#bWorld b').className=w?'lk ok':'lk';
   $('#bCont').style.display=hasSave()?'flex':'none';applyLook(sanitize(LOOK));expBanner();showScr('menu')}
-function expBanner(){const B=$('#expN');if(!B)return;B.innerHTML='';for(const [x,d] of (PAY.expiring?PAY.expiring():[])){const r=document.createElement('div');r.className='expr';const t=document.createElement('span');t.textContent=x[1]+' expira em '+d+(d==1?' dia':' dias');const b=document.createElement('button');b.textContent='Renovar';b.onclick=()=>openPay(x[0]);r.append(t,b);B.appendChild(r)}}
+function expBanner(){const B=$('#expN');if(!B)return;B.textContent='';for(const [x,d] of (PAY.expiring?PAY.expiring():[])){const r=document.createElement('div');r.className='expr';const t=document.createElement('span');t.textContent=x[1]+' expira em '+d+(d==1?' dia':' dias');const b=document.createElement('button');b.textContent='Renovar';b.onclick=()=>openPay(x[0]);r.append(t,b);B.appendChild(r)}}
 function expToast(){const e=PAY.expiring?PAY.expiring():[];if(e.length)toast(e[0][0][1]+' expira em '+e[0][1]+(e[0][1]==1?' dia.':' dias.')+' Renova no menu.',5000)}
 function showTitle(){if(AUTH.user){loadLook();toMenu()}else{STG.mode='login';showScr('login')}}
 function begin(cont){document.body.classList.add('ingame');showScr('none');R3.yaw=0;R3.pitch=0;startGame(cont);if(R3.sceneId)R3.sceneId=null}
@@ -50,16 +50,16 @@ let custMsg='';
 function buyGate(item){const it=PAY.list().find(x=>x[0]==item);if(it&&it[5]&&myGang()!==it[5]){custMsg='Só para membros dos '+GANG[it[5]].n+'. Junta-te ao bando dentro do jogo primeiro.';renderCust();return}custMsg='';openPay(item)}
 function opt2(key,txt,on,locked,fn){const b=opt(txt,on,locked,fn);const it=PAY.list().find(x=>x[0]==key);if(locked&&it&&it[3]&&b.lastChild&&b.lastChild.tagName=='I')b.lastChild.textContent=it[3]+' $ · 30 dias';else if(!locked&&it){const l=PAY.left(key);if(l!==Infinity&&l>0){const i=document.createElement('i');i.textContent=Math.ceil(l/864e5)+' dias';b.appendChild(i)}}return b}
 function opt(txt,on,locked,fn){const b=document.createElement('button');b.className='op'+(on?' on':'')+(locked?' locked':'');b.textContent=txt;if(locked){const i=document.createElement('i');i.textContent='1000 Kz';b.appendChild(i)}b.onclick=fn;return b}
-function grp(title){const g=document.createElement('div');g.className='grp';g.innerHTML='<small>'+title+'</small>';const o=document.createElement('div');o.className='opts';g.appendChild(o);return[g,o]}
+function grp(title){const g=document.createElement('div');g.className='grp';g.append(dom('small',null,title));const o=document.createElement('div');o.className='opts';g.appendChild(o);return[g,o]}
 function openCustom(){custTmp=JSON.parse(JSON.stringify(LOOK));STG.mode='custom';showScr('custom');renderCust()}
 const tmpApply=()=>{STG.ch.setLook(custTmp)};
-function renderCust(){const B=$('#cbody');B.innerHTML='';if(custMsg){const p=document.createElement('p');p.className='note';p.style.color='#ffb27a';p.textContent=custMsg;B.appendChild(p)}const L=custTmp;let g,o;
+function renderCust(){const B=$('#cbody');B.textContent='';if(custMsg){const p=document.createElement('p');p.className='note';p.style.color='#ffb27a';p.textContent=custMsg;B.appendChild(p)}const L=custTmp;let g,o;
   [g,o]=grp('Pele');CSKIN.forEach((c,i)=>{const s=document.createElement('button');s.className='sw'+(L.skin==i?' on':'');s.style.background=c;s.setAttribute('aria-label','Pele '+(i+1));s.onclick=()=>{L.skin=i;tmpApply();renderCust()};o.appendChild(s)});B.appendChild(g);
   [g,o]=grp('Cabelo');CHAIR.forEach((h,i)=>{const lk=h[2]&&!PAY.has('hair_'+h[0]);o.appendChild(opt2('hair_'+h[0],h[1],L.hair==i,lk,()=>{if(lk)return buyGate('hair_'+h[0]);L.hair=i;tmpApply();renderCust()}))});B.appendChild(g);
   [g,o]=grp('Cor do cabelo');HAIRC.forEach((c,i)=>{const s=document.createElement('button');s.className='sw'+(L.hairc==i?' on':'');s.style.background=c;s.setAttribute('aria-label','Cabelo '+(i+1));s.onclick=()=>{L.hairc=i;tmpApply();renderCust()};o.appendChild(s)});B.appendChild(g);
   [g,o]=grp('Roupa');SETS.forEach((s,i)=>{const lk=s[2]&&!PAY.has('pack_'+s[0]);o.appendChild(opt2('pack_'+s[0],s[1],L.set==i,lk,()=>{if(lk)return buyGate('pack_'+s[0]);L.set=i;tmpApply();renderCust()}))});B.appendChild(g);
   [g,o]=grp('Acessórios');ACCS.forEach(a=>{const lk=!PAY.has('acc_'+a[0]),on=L.acc.includes(a[0]);o.appendChild(opt2('acc_'+a[0],a[1],on,lk,()=>{if(lk)return buyGate('acc_'+a[0]);L.acc=on?L.acc.filter(x=>x!=a[0]):[...L.acc,a[0]];tmpApply();renderCust()}))});B.appendChild(g);
-  [g,o]=grp('Corpo e altura');for(const[k,lab,mn,mx]of[['build','Corpo',.85,1.2],['height','Altura',.9,1.1]]){const r=document.createElement('input');r.type='range';r.min=mn;r.max=mx;r.step=.01;r.value=L[k];r.setAttribute('aria-label',lab);r.oninput=()=>{L[k]=+r.value;tmpApply()};const w=document.createElement('div');w.style.width='100%';w.innerHTML='<small style="color:var(--n4);font-size:12px">'+lab+'</small>';w.appendChild(r);o.appendChild(w)}B.appendChild(g)}
+  [g,o]=grp('Corpo e altura');for(const[k,lab,mn,mx]of[['build','Corpo',.85,1.2],['height','Altura',.9,1.1]]){const r=document.createElement('input');r.type='range';r.min=mn;r.max=mx;r.step=.01;r.value=L[k];r.setAttribute('aria-label',lab);r.oninput=()=>{L[k]=+r.value;tmpApply()};const w=document.createElement('div');w.style.width='100%';w.append(dom('small',{style:'color:var(--n4);font-size:12px'},lab));w.appendChild(r);o.appendChild(w)}B.appendChild(g)}
 $('#cSave').onclick=()=>{applyLook(custTmp);store.set(lookKey(),JSON.stringify(custTmp));toMenu()};
 $('#cBack').onclick=()=>{STG.ch.setLook(LOOK);toMenu()};
 /* ---------- pagamento ---------- */
@@ -74,6 +74,7 @@ async function goPay(m){payM=m;const num=CFG.pay[m],ap=CFG.apps[m];let ok=false;
     if(isAnd&&ap.android)url='intent://#Intent;package='+ap.android+';S.browser_fallback_url='+encodeURIComponent(ap.store)+';end';
     else if(isIos)url=ap.ios;else url=ap.store;
     if(isAnd||isIos)location.href=url;else window.open(url,'_blank','noopener')},450)}
+for(const i of [$('#expLogo'),$('#ppyLogo')]){if(!i)continue;i.addEventListener('error',()=>i.remove());if(i.complete&&!i.naturalWidth)i.remove()}
 $('#payExp').onclick=()=>goPay('express');$('#payPpy').onclick=()=>goPay('paypay');
 $('#pX').onclick=()=>{if(STG.mode==='custom')showScr('custom'),renderCust();else toMenu()};
 function waLink(){const it=PAY.list().find(x=>x[0]==payItem)||['','',0];const t=encodeURIComponent('Pagamento Pena Máxima\nItem: '+it[1]+'\nValor: '+fmtKz(it[2])+(it[3]?' ('+it[3]+(/^(coin_|gift_)/.test(payItem)?' USD)':' USD, 30 dias)'):'')+'\nMétodo: '+(payM||'')+'\nReferência: '+payRef+'\nConta: '+((AUTH.user&&AUTH.user.email)||'')+'\n(envio o comprovativo em anexo)');const a=$('#pWa');a.href='https://wa.me/'+CFG.whatsapp+'?text='+t;a.hidden=false}

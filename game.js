@@ -860,7 +860,7 @@ function endGame0(kind){
     rua:['Liberdade total!','Despistaste a polícia e desapareceste na cidade. Ninguém te vai encontrar… por agora.'],
     tunel:['Fugiste pelo túnel!','Cada noite, uma colher de terra. Esta noite, a liberdade.']}[kind];
   $('#endT').textContent=T_[0];$('#endP').textContent=T_[1];
-  $('#endS').innerHTML='Dia '+S.day+' · Respeito '+Math.round(P.rep)+' · Força '+P.str.toFixed(1)+' · Solitárias '+G.stats.solitary+' · Combates '+G.stats.fights;
+  $('#endS').textContent='Dia '+S.day+' · Respeito '+Math.round(P.rep)+' · Força '+P.str.toFixed(1)+' · Solitárias '+G.stats.solitary+' · Combates '+G.stats.fights;
   $('#end').classList.add('on');
   sfx('ok');
 }
@@ -1109,37 +1109,38 @@ function talk(n){
   if(n.leader&&P.gang===n.gang)b.push({t:'Sou dos teus (já estás no bando)',dis:true,f:()=>{}});
   b.push({t:'Provocar (lutar)',f:()=>{if(n.gang&&n.gang===P.gang){toast('É do teu bando.');closePanel();return}n.aggro=20;closePanel();banner('Luta!','#ff7b7b',1000)}});
   b.push({t:'Despedir-me',f:closePanel});
-  openPanel(n.name+(n.gang?' · '+GANG[n.gang].n:''),turned?'<p>Missão entregue. Respeito e dinheiro recebidos.</p>':'<p>'+(n.leader?'Chefe do bando '+GANG[n.gang].n+'.':n.isZeca?'O teu colega de cela. Conhece a prisão como as palmas das mãos.':'Preso.')+'</p>',b);
+  openPanel(n.name+(n.gang?' · '+GANG[n.gang].n:''),dom('p',null,turned?'Missão entregue. Respeito e dinheiro recebidos.':n.leader?'Chefe do bando '+GANG[n.gang].n+'.':n.isZeca?'O teu colega de cela. Conhece a prisão como as palmas das mãos.':'Preso.'),b);
 }
 function zecaTips(){
-  openPanel('Zeca: três maneiras de sair',
-   '<p><b>Túnel:</b> compra ou rouba uma <i>colher afiada</i>. À noite (22:00 às 05:00) escava na tua cama. Para quando o aviso de ronda aparecer!</p>'+
-   '<p><b>Cerca:</b> compra um <i>alicate</i> na cantina. À noite, no fundo do pátio, corta a cerca sem a luz das torres te apanhar. O pátio fica trancado depois das 18:30, por isso tens de te esconder lá.</p>'+
-   '<p><b>Portão:</b> arranja a <i>chave</i> (compra ou furta a um guarda) e um <i>uniforme</i> (rouba na lavandaria). Equipa o uniforme no inventário e abre o portão do posto.</p>'+
-   '<p>Ou cumpre a pena: bom comportamento corta 2 dias por dia.</p>',[{t:'Obrigado',f:closePanel}]);
+  const p=(...k)=>dom('p',null,...k),B=t=>dom('b',null,t),I=t=>dom('i',null,t);
+  openPanel('Zeca: três maneiras de sair',[
+   p(B('Túnel:'),' compra ou rouba uma ',I('colher afiada'),'. À noite (22:00 às 05:00) escava na tua cama. Para quando o aviso de ronda aparecer!'),
+   p(B('Cerca:'),' compra um ',I('alicate'),' na cantina. À noite, no fundo do pátio, corta a cerca sem a luz das torres te apanhar. O pátio fica trancado depois das 18:30, por isso tens de te esconder lá.'),
+   p(B('Portão:'),' arranja a ',I('chave'),' (compra ou furta a um guarda) e um ',I('uniforme'),' (rouba na lavandaria). Equipa o uniforme no inventário e abre o portão do posto.'),
+   p('Ou cumpre a pena: bom comportamento corta 2 dias por dia.')],[{t:'Obrigado',f:closePanel}]);
 }
 function docPanel(n){
   const cost=P.hp<35?0:20;
-  openPanel('Dra. Luzia · Enfermaria','<p>Vida: '+Math.round(P.hp)+'/100.</p>',[
+  openPanel('Dra. Luzia · Enfermaria',dom('p',null,'Vida: '+Math.round(P.hp)+'/100.'),[
     {t:'Tratar ferimentos ('+(cost?mc(cost):'grátis')+')',dis:P.hp>=95||P.money<cost,f:()=>{P.money-=cost;P.hp=100;toast('Estás tratado.');sfx('ok');closePanel()}},
     {t:'Sair',f:closePanel}]);
 }
 function shopOpen(){const h=hh();return h>=13&&h<21}
 function shopPanel(n){
-  if(!shopOpen()){openPanel('Tia Lena · Cantina','<p>A cantina só abre das 13:00 às 21:00.</p>',[{t:'Sair',f:closePanel}]);return}
+  if(!shopOpen()){openPanel('Tia Lena · Cantina',dom('p',null,'A cantina só abre das 13:00 às 21:00.'),[{t:'Sair',f:closePanel}]);return}
   const disc=Math.min(.4,Math.min(.25,P.rep*.012)+(P.gang?.08:0)+perk().disc);
   const price=k=>Math.max(1,Math.round(ITEMS[k].buy*(1-disc)));
   const b=[];
   SHOP.forEach(k=>b.push({t:ITEMS[k].n+' — '+mc(price(k)),dis:P.money<price(k),f:()=>{P.money-=price(k);addItem(k);sfx('coin');shopPanel(n)}}));
   Object.keys(P.inv).forEach(k=>{if(ITEMS[k].sell>0)b.push({t:'Vender '+ITEMS[k].n+' (x'+P.inv[k]+') — '+mc(ITEMS[k].sell),f:()=>{takeItem(k);P.money+=ITEMS[k].sell;sfx('coin');shopPanel(n)}})});
   b.push({t:'Sair',f:closePanel});
-  openPanel('Tia Lena · Cantina','<p>Tens '+mc(P.money)+'.'+(disc>0?' Desconto: '+Math.round(disc*100)+'%.':'')+'</p><p class="sm">Contrabando (colher, alicate, faca, chave…) é arriscado de trazer ao bolso. Esconde-o debaixo da cama.</p>',b);
+  openPanel('Tia Lena · Cantina',[dom('p',null,'Tens '+mc(P.money)+'.'+(disc>0?' Desconto: '+Math.round(disc*100)+'%.':'')),dom('p',{class:'sm'},'Contrabando (colher, alicate, faca, chave…) é arriscado de trazer ao bolso. Esconde-o debaixo da cama.')],b);
 }
 function jobPanel(){
   const b=Object.keys(JOBS).map(k=>({t:JOBS[k].n+' — '+mc(JOBS[k].pay)+'/tarefa'+(P.job===k?' (atual)':''),dis:P.job===k,f:()=>{P.job=k;toast('Emprego: '+JOBS[k].n);closePanel()}}));
   if(P.job)b.push({t:'Deixar o emprego',f:()=>{P.job=null;closePanel()}});
   b.push({t:'Sair',f:closePanel});
-  openPanel('Sr. Mateus · Secretaria','<p>Pena restante: <b>'+Math.max(0,Math.round(G.sentence))+' dias</b>. Quem trabalha de manhã e vai à chamada vê a pena reduzida em 2 dias por dia.</p>',b);
+  openPanel('Sr. Mateus · Secretaria',dom('p',null,'Pena restante: ',dom('b',null,Math.max(0,Math.round(G.sentence))+' dias'),'. Quem trabalha de manhã e vai à chamada vê a pena reduzida em 2 dias por dia.'),b);
 }
 function bedPanel(){
   const h=hh(),night=(h>=21||h<6.5),sc=sched(h);
@@ -1149,14 +1150,14 @@ function bedPanel(){
   const dnight=(h>=22||h<5);
   b.push({t:'Cavar o túnel ('+Math.round(G.tunnel)+'%)'+(P.inv.colher?'':' — precisas de colher'),dis:!P.inv.colher||!dnight||zoneAt(P.x,P.y)!=='cela2'||P.en<8,f:()=>{closePanel();startBusy('dig',5.5,'A cavar o túnel…')}});
   b.push({t:'Fechar',f:closePanel});
-  openPanel('A tua cama','<p>Energia '+Math.round(P.en)+'. Dormir só dá energia à noite ou quando estás cansado.'+(dnight?'':' O túnel só se cava das 22:00 às 05:00.')+'</p>',b);
+  openPanel('A tua cama',dom('p',null,'Energia '+Math.round(P.en)+'. Dormir só dá energia à noite ou quando estás cansado.'+(dnight?'':' O túnel só se cava das 22:00 às 05:00.')),b);
 }
 function stashPanel(){
   const b=[];
   Object.keys(P.inv).forEach(k=>b.push({t:'Esconder '+ITEMS[k].n+' (x'+P.inv[k]+')',f:()=>{takeItem(k);addItem(k,1,P.stash);if(k==='uniforme')P.uniform=false;stashPanel()}}));
   Object.keys(P.stash).forEach(k=>b.push({t:'Pegar '+ITEMS[k].n+' (x'+P.stash[k]+')',f:()=>{takeItem(k,1,P.stash);addItem(k);stashPanel()}}));
   b.push({t:'Voltar',f:bedPanel});
-  openPanel('Esconderijo','<p>O que está aqui não é encontrado nas revistas aos bolsos. Mas se te apanharem, podem revistar a cela.</p>',b);
+  openPanel('Esconderijo',dom('p',null,'O que está aqui não é encontrado nas revistas aos bolsos. Mas se te apanharem, podem revistar a cela.'),b);
 }
 function sleep(night){
   P.sleeping=true;P.nap=!night;P.sleepLeft=night?(S.t>=21*60?(1440-S.t)+390:Math.max(10,390-S.t)):120;
@@ -1171,10 +1172,11 @@ function wake(msg){
 
 /* ================= PAINÉIS ================= */
 let panelOpen=false;
-function openPanel(title,html,btns){
+/* body: texto, nó DOM ou lista deles (nunca HTML em texto) */
+function openPanel(title,body,btns){
   panelOpen=true;G.paused=true;
-  $('#pT').textContent=title;$('#pB').innerHTML=html||'';
-  const bx=$('#pBtn');bx.innerHTML='';
+  $('#pT').textContent=title;fill($('#pB'),body);
+  const bx=$('#pBtn');bx.textContent='';
   (btns||[]).forEach(b=>{const e=document.createElement('button');e.className='pb'+(b.dis?' dis':'');e.textContent=b.t;
     if(!b.dis)e.addEventListener('click',()=>{audioInit();sfx('tick');b.f()});bx.appendChild(e)});
   $('#panel').classList.add('on');$('#pBox').scrollTop=0;
@@ -1198,32 +1200,34 @@ function invPanel(){
     if(k!=='bilhete')b.push({t:'   Largar '+it.n,f:()=>{takeItem(k);if(k==='uniforme')P.uniform=false;invPanel()}});
   });
   b.push({t:'Voltar ao menu',f:menuPanel});
-  openPanel('Inventário','<p>'+(ks.length?'Contrabando no bolso pode ser confiscado numa revista. Esconde-o debaixo da cama.':'Os teus bolsos estão vazios.')+'</p>',b);
+  openPanel('Inventário',dom('p',null,ks.length?'Contrabando no bolso pode ser confiscado numa revista. Esconde-o debaixo da cama.':'Os teus bolsos estão vazios.'),b);
 }
 function missionPanel(){
   const act=G.missions.filter(m=>m.state!=='done');
-  const h=act.length?act.map(m=>'<p>• '+m.title+' <span class="sm">['+(m.state==='ready'?'pronta: volta ao '+m.giver:'em curso')+' · '+m.reward+' Kz]</span></p>').join(''):'<p>Sem missões. Fala com o Zeca ou com os chefes dos bandos.</p>';
+  const h=act.length?act.map(m=>dom('p',null,'• '+m.title+' ',dom('span',{class:'sm'},'['+(m.state==='ready'?'pronta: volta ao '+m.giver:'em curso')+' · '+m.reward+' Kz]'))):dom('p',null,'Sem missões. Fala com o Zeca ou com os chefes dos bandos.');
   openPanel('Missões',h,[{t:'Voltar ao menu',f:menuPanel}]);
 }
 function statusPanel(){
   const s=G.sentence;
-  openPanel('Estado',
-   '<p><b>Dia '+S.day+'</b> · Pena restante: <b>'+Math.max(0,Math.round(s))+' dias</b></p>'+
-   '<p>Vida '+Math.round(P.hp)+' · Energia '+Math.round(P.en)+' · Fome '+Math.round(100-P.food)+'%</p>'+
-   '<p>Força '+P.str.toFixed(1)+' · Inteligência '+P.int.toFixed(1)+' · Respeito '+Math.round(P.rep)+'</p>'+
-   '<p>Bando: '+(P.gang?GANG[P.gang].n:'nenhum')+' · Emprego: '+(P.job?JOBS[P.job].n:'nenhum')+'</p>'+
-   '<p>Túnel: '+Math.round(G.tunnel)+'% · Solitárias: '+G.stats.solitary+'</p>'+
-   '<p class="sm">Cada dia com chamada cumprida e trabalho feito tira 2 dias à pena. Faltas e castigos somam dias.</p>',
+  const p=(...k)=>dom('p',null,...k),B=t=>dom('b',null,t);
+  openPanel('Estado',[
+   p(B('Dia '+S.day),' · Pena restante: ',B(Math.max(0,Math.round(s))+' dias')),
+   p('Vida '+Math.round(P.hp)+' · Energia '+Math.round(P.en)+' · Fome '+Math.round(100-P.food)+'%'),
+   p('Força '+P.str.toFixed(1)+' · Inteligência '+P.int.toFixed(1)+' · Respeito '+Math.round(P.rep)),
+   p('Bando: '+(P.gang&&GANG[P.gang]?GANG[P.gang].n:'nenhum')+' · Emprego: '+(P.job&&JOBS[P.job]?JOBS[P.job].n:'nenhum')),
+   p('Túnel: '+Math.round(G.tunnel)+'% · Solitárias: '+G.stats.solitary),
+   dom('p',{class:'sm'},'Cada dia com chamada cumprida e trabalho feito tira 2 dias à pena. Faltas e castigos somam dias.')],
    [{t:'Voltar ao menu',f:menuPanel}]);
 }
 function helpPanel(){
-  openPanel('Como jogar',
-   '<p><b>Objetivo:</b> sai da prisão. Cumpre a pena com bom comportamento ou foge (túnel, cerca ou portão).</p>'+
-   '<p><b>Mexer:</b> joystick à esquerda (ou WASD/setas). <b>Ação</b>: falar e usar o que está à frente. <b>Bater</b>: socos (cuidado com os guardas). <b>Correr</b>: gasta energia.</p>'+
-   '<p><b>Rotina:</b> 07:00 chamada na cela (zona azul) · 08:00 trabalho · 12:00 almoço · 13:00 pátio · 18:00 jantar · 21:00 recolher.</p>'+
-   '<p><b>Dinheiro:</b> trabalha, telefona à família, faz missões. Compra na cantina (13:00 às 21:00).</p>'+
-   '<p><b>Suspeita:</b> a barra vermelha sobe quando os guardas te veem onde não deves estar ou a fazer algo proibido. A 100% é alarme.</p>'+
-   '<p>Fala com o <b>Zeca</b>, o teu colega de cela, para saberes como fugir.</p>',
+  const p=(...k)=>dom('p',null,...k),B=t=>dom('b',null,t);
+  openPanel('Como jogar',[
+   p(B('Objetivo:'),' sai da prisão. Cumpre a pena com bom comportamento ou foge (túnel, cerca ou portão).'),
+   p(B('Mexer:'),' joystick à esquerda (ou WASD/setas). ',B('Ação'),': falar e usar o que está à frente. ',B('Bater'),': socos (cuidado com os guardas). ',B('Correr'),': gasta energia.'),
+   p(B('Rotina:'),' 07:00 chamada na cela (zona azul) · 08:00 trabalho · 12:00 almoço · 13:00 pátio · 18:00 jantar · 21:00 recolher.'),
+   p(B('Dinheiro:'),' trabalha, telefona à família, faz missões. Compra na cantina (13:00 às 21:00).'),
+   p(B('Suspeita:'),' a barra vermelha sobe quando os guardas te veem onde não deves estar ou a fazer algo proibido. A 100% é alarme.'),
+   p('Fala com o ',B('Zeca'),', o teu colega de cela, para saberes como fugir.')],
    [{t:'Percebi',f:closePanel}]);
 }
 function menuPanel(){
@@ -1437,7 +1441,6 @@ const Net={on:false,db:'',room:'',id:'',name:'',es:null,mirror:{},peers:{},host:
 const ROOM_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function dbOK(u){return /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)\/?$/i.test(u)||/^http:\/\/(127\.0\.0\.1|localhost):\d+\/?$/.test(u)}
 function clean(s,n){return String(s||'').replace(/[<>&"'`\\]/g,'').trim().slice(0,n||12)}
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function nurl(path,q){return Net.db.replace(/\/$/,'')+'/pm/rooms/'+Net.room+path+'.json'+(q||'')}
 function nput(path,data){return fetch(nurl(path,'?print=silent'),{method:'PUT',body:JSON.stringify(data),keepalive:true}).catch(()=>{})}
 function ndel(path){return fetch(nurl(path,'?print=silent'),{method:'DELETE',keepalive:true}).catch(()=>{})}
@@ -1459,7 +1462,7 @@ function netConnect(room,name,db,create){
   if(Net.on)netLeave(true);
   db=String(db||'').trim();
   if(!dbOK(db)){toast('Endereço da base de dados inválido. Tem de acabar em firebaseio.com ou firebasedatabase.app.',4200);return false}
-  room=clean(room,6).toUpperCase();
+  room=clean(room,6).toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(!room){toast('Escreve o código da sala.');return false}
   name=clean(name,12)||'Preso'+ri(10,99);
   Object.assign(Net,{db,room,name,id:Math.random().toString(36).slice(2,8),mirror:{},peers:{},lastSeq:{},ready:false,seq:0,chat:[],host:false,beat:0,lastPos:'',t0:performance.now(),status:'a ligar…',create:!!create});
@@ -1498,7 +1501,7 @@ function netSync(){
     let p=Net.peers[id];
     if(!p){p=Net.peers[id]={id,remote:true,x:d.x,z:d.z,tx:d.x,tz:d.z,scene:d.s,suit:'#e07a1c',face:1,walk:0,col:'#ff8a1f',skin:SKINS[(id.charCodeAt(0)+id.charCodeAt(1))%SKINS.length],hair:HAIRS[id.charCodeAt(2)%HAIRS.length],hp:100,mhp:100,last:now,beat:-1,name:'',tag:peerColor(id)};
       toast((clean(d.n)||'Um amigo')+' entrou na prisão.',2600);sfx('ok')}
-    p.name=clean(d.n);p.tx=d.x;p.tz=d.z;p.scene=d.s;p.face=d.f<0?-1:1;p.atk=d.a?.25:0;p.ko=d.k?1:0;p.uniform=!!d.u;p.hp=d.h||0;p.zone=SC[d.s]?SC[d.s].n:'';p.gang=d.g||null;p.lk=typeof d.lk==='string'?d.lk.slice(0,60):'';
+    p.name=clean(d.n);p.tx=d.x;p.tz=d.z;p.scene=d.s;p.face=d.f<0?-1:1;p.atk=d.a?.25:0;p.ko=d.k?1:0;p.uniform=!!d.u;p.hp=d.h||0;p.zone=SC[d.s]?SC[d.s].n:'';p.gang=typeof d.g==='string'&&Object.prototype.hasOwnProperty.call(GANG,d.g)?d.g:null;p.lk=typeof d.lk==='string'?d.lk.slice(0,60):'';
     if(d.b!==p.beat){p.beat=d.b;p.last=now}
   }
   for(const id in Net.peers)if(!pl[id]||now-Net.peers[id].last>14000){toast((Net.peers[id].name||'Um amigo')+' saiu.',2200);delete Net.peers[id]}
@@ -1547,7 +1550,7 @@ function netEvent(sid,x){
   }else if(x.type==='give'){
     if(x.to!==Net.id)return;
     if(x.mc){P.money+=Math.round(clamp(+x.mc||0,0,500));banner(nm+' deu-te '+Math.round(x.mc)+' Kz','#ffe08a');sfx('coin')}
-    if(x.it&&ITEMS[x.it]){addItem(x.it,1);banner(nm+' deu-te: '+ITEMS[x.it].n,'#ffe08a');sfx('coin')}
+    if(x.it&&Object.prototype.hasOwnProperty.call(ITEMS,x.it)){addItem(x.it,1);banner(nm+' deu-te: '+ITEMS[x.it].n,'#ffe08a');sfx('coin')}
   }else if(x.type==='alarm'){
     banner(nm+' fez soar o alarme! Os guardas foram ver.','#ffb04d',3200);
     distractGuards(+x.x,x.s);
@@ -1591,12 +1594,13 @@ function netPanel(){
   if(Net.on&&Net.ready)return friendsPanel();
   const sv=SAVED(),q=new URLSearchParams(location.search);
   const room=clean(q.get('sala')||sv.room||'',6).toUpperCase();
-  const db=q.get('db')||sv.db||'https://pena-maxima-default-rtdb.firebaseio.com';
-  openPanel('Jogar com amigos',
-   '<p>Até 6 jogadores na mesma sala. Cada um vê os amigos, fala, luta, troca itens e os alarmes de um distraem os guardas dos outros.</p>'+
-   '<p class="sm">O teu nome</p><input id="nName" maxlength="12" value="'+esc(sv.name||'')+'" placeholder="ex.: Arão">'+
-   '<p class="sm">Endereço da base de dados (Firebase). Só precisas de o pôr uma vez.</p><input id="nDb" value="'+esc(db)+'" placeholder="https://o-teu-projeto-default-rtdb.firebaseio.com">'+
-   '<p class="sm">Código da sala (4 letras). Deixa vazio para criar uma nova.</p><input id="nRoom" maxlength="6" value="'+esc(room)+'" placeholder="ABCD" style="text-transform:uppercase">',
+  const qdb=q.get('db'),own=CFG.dbUrl.replace(/\/$/,'');
+  const db=(qdb&&qdb.replace(/\/$/,'')===own?qdb:'')||sv.db||CFG.dbUrl;
+  openPanel('Jogar com amigos',[
+   dom('p',null,'Até 6 jogadores na mesma sala. Cada um vê os amigos, fala, luta, troca itens e os alarmes de um distraem os guardas dos outros.'),
+   dom('p',{class:'sm'},'O teu nome'),dom('input',{id:'nName',maxlength:12,value:sv.name||'',placeholder:'ex.: Arão'}),
+   dom('p',{class:'sm'},'Endereço da base de dados (Firebase). Só precisas de o pôr uma vez.'),dom('input',{id:'nDb',value:db,placeholder:'https://o-teu-projeto-default-rtdb.firebaseio.com'}),
+   dom('p',{class:'sm'},'Código da sala (4 letras). Deixa vazio para criar uma nova.'),dom('input',{id:'nRoom',maxlength:6,value:room,placeholder:'ABCD',style:'text-transform:uppercase'})],
    [{t:'Criar sala nova',f:()=>doConnect(true)},{t:'Entrar na sala do código',f:()=>doConnect(false)},{t:'Como configurar (1 vez)',f:setupHelp},{t:'Fechar',f:closePanel}]);
 }
 function doConnect(create){
@@ -1607,22 +1611,22 @@ function doConnect(create){
   else if(!G.started){/* continua no título */}
 }
 function setupHelp(){
-  openPanel('Configurar o online (1 vez, grátis)',
-   '<p>1. No Chrome abre <b>console.firebase.google.com</b> e entra com o teu Gmail.</p>'+
-   '<p>2. <b>Criar projeto</b> (nome à tua escolha, podes desligar o Analytics) e espera acabar.</p>'+
-   '<p>3. No menu da esquerda: <b>Criação → Realtime Database → Criar base de dados</b>. Escolhe a região e depois <b>Iniciar em modo de teste</b>.</p>'+
-   '<p>4. No topo vês um endereço tipo <b>https://xxxx-default-rtdb.firebaseio.com</b>. Copia-o e cola aqui no jogo.</p>'+
-   '<p>5. No separador <b>Regras</b> cola isto e toca em <b>Publicar</b> (assim só o jogo escreve):</p>'+
-   '<p class="sm" style="user-select:text;-webkit-user-select:text">{"rules":{"pm":{".read":true,".write":true},".read":false,".write":false}}</p>'+
-   '<p>Depois cria a sala e envia o link aos amigos pelo WhatsApp. Eles só tocam no link.</p>',
+  const p=(...k)=>dom('p',null,...k),B=t=>dom('b',null,t);
+  openPanel('Configurar o online (1 vez, grátis)',[
+   p('1. No Chrome abre ',B('console.firebase.google.com'),' e entra com o teu Gmail.'),
+   p('2. ',B('Criar projeto'),' (nome à tua escolha, podes desligar o Analytics) e espera acabar.'),
+   p('3. No menu da esquerda: ',B('Criação → Realtime Database → Criar base de dados'),'. Escolhe a região e depois ',B('Iniciar em modo bloqueado'),'.'),
+   p('4. No topo vês um endereço tipo ',B('https://xxxx-default-rtdb.firebaseio.com'),'. Copia-o e cola aqui no jogo.'),
+   p('5. No separador ',B('Regras'),' cola o conteúdo do ficheiro ',B('regras-firebase.json'),' (ver LEIA-ME) e toca em ',B('Publicar'),'.'),
+   p('Depois cria a sala e envia o link aos amigos pelo WhatsApp.')],
    [{t:'Voltar',f:netPanel}]);
 }
 function friendsPanel(){
   const ps=peersList();
-  const roster=ps.length?ps.map(p=>'<p><b style="color:'+p.tag+'">●</b> '+esc(p.name||'Amigo')+' <span class="sm">· '+(p.hp<=0?'KO':Math.round(p.hp)+' de vida')+(p.zone?' · '+esc(p.zone):'')+'</span></p>').join(''):'<p class="sm">Ainda ninguém além de ti. Envia o link.</p>';
-  const log=Net.chat.slice(-5).map(c=>'<p class="sm"><b>'+esc(c.n)+':</b> '+esc(c.m)+'</p>').join('');
+  const roster=ps.length?ps.map(p=>dom('p',null,dom('b',{style:'color:'+p.tag},'●'),' '+(p.name||'Amigo')+' ',dom('span',{class:'sm'},'· '+(p.hp<=0?'KO':(Math.round(p.hp)||0)+' de vida')+(p.zone?' · '+p.zone:'')))):dom('p',{class:'sm'},'Ainda ninguém além de ti. Envia o link.');
+  const log=Net.chat.slice(-5).map(c=>dom('p',{class:'sm'},dom('b',null,c.n+':'),' '+c.m));
   openPanel('Sala '+Net.room+' · '+(ps.length+1)+' online',
-   '<p>Tu: <b>'+esc(Net.name)+'</b>'+(Net.host?' (anfitrião do relógio)':'')+'</p>'+roster+(log?'<hr style="border:0;border-top:1px solid rgba(255,255,255,.15);margin:8px 0">'+log:''),
+   [dom('p',null,'Tu: ',dom('b',null,Net.name),Net.host?' (anfitrião do relógio)':''),roster,log.length?[dom('hr',{style:'border:0;border-top:1px solid rgba(255,255,255,.15);margin:8px 0'}),log]:null],
    [{t:'Enviar mensagem',f:chatPanel},{t:'Partilhar o link da sala',f:shareRoom},{t:'Sair da sala',f:()=>{netLeave();closePanel()}},{t:'Fechar',f:closePanel}]);
 }
 function shareRoom(){
@@ -1636,7 +1640,7 @@ function chatPanel(){
   const b=q.map(m=>({t:m,f:()=>{sendChat(m);closePanel()}}));
   b.unshift({t:'Enviar',f:()=>{const v=$('#cIn').value;if(v.trim()){sendChat(v);closePanel()}}});
   b.push({t:'Voltar',f:friendsPanel});
-  openPanel('Mensagem para a sala','<input id="cIn" maxlength="80" placeholder="Escreve aqui…">',b);
+  openPanel('Mensagem para a sala',dom('input',{id:'cIn',maxlength:80,placeholder:'Escreve aqui…'}),b);
   setTimeout(()=>{const i=$('#cIn');if(i)i.focus()},60);
 }
 function sendChat(m){
@@ -1648,7 +1652,7 @@ function friendActPanel(p){
            {t:'Dar 100 Kz',dis:P.money<100,f:()=>{P.money-=100;netEmit('give',{mc:100},p.id);toast('Deste 100 Kz a '+p.name);sfx('coin');friendActPanel(p)}}];
   Object.keys(P.inv).forEach(k=>{if(k!=='bilhete')b.push({t:'Dar '+ITEMS[k].n+' (x'+P.inv[k]+')',f:()=>{takeItem(k);if(k==='uniforme')P.uniform=false;netEmit('give',{it:k},p.id);toast('Deste '+ITEMS[k].n+' a '+p.name);sfx('coin');friendActPanel(p)}})});
   b.push({t:'Dizer algo',f:chatPanel});b.push({t:'Sair',f:closePanel});
-  openPanel(esc(p.name||'Amigo'),'<p>Tens '+mc(P.money)+'. Cuidado: se lhe bateres, ele sente.</p>',b);
+  openPanel(p.name||'Amigo',dom('p',null,'Tens '+mc(P.money)+'. Cuidado: se lhe bateres, ele sente.'),b);
 }
 /* botões e entrada */
 $('#netB').addEventListener('click',()=>{audioInit();netPanel()});
@@ -2187,7 +2191,7 @@ const _knockout=knockout;knockout=function(){
 function showMug(){
   const d=document.createElement('div');d.id='mug';
   d.style.cssText='position:fixed;inset:0;z-index:60;background:#222 url('+(IMG.mug?IMG.mug.src:'')+') center/cover;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:12vh;color:#fff;font:bold 20px system-ui;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .35s;pointer-events:none';
-  d.innerHTML='<div style="background:#000a;padding:10px 22px;border-radius:8px;text-align:center">FICHA POLICIAL<br><span style="font-size:15px">Recluso '+esc(P.name||'Tu')+' · Nº '+ri(1000,9999)+'</span></div>';
+  d.append(dom('div',{style:'background:#000a;padding:10px 22px;border-radius:8px;text-align:center'},'FICHA POLICIAL',dom('br'),dom('span',{style:'font-size:15px'},'Recluso '+(P.name||'Tu')+' · Nº '+ri(1000,9999))));
   document.body.appendChild(d);requestAnimationFrame(()=>{d.style.opacity='1'});
   sfx('boom');setTimeout(()=>{d.style.opacity='0';setTimeout(()=>d.remove(),400)},2300)}
 const _arrestV=arrest;arrest=function(g,silent){if(G.over||G.arresting)return;showMug();_arrestV(g,silent)};
@@ -2331,7 +2335,7 @@ const _da4=doAct;doAct=function(a){
 const _t4=tick7;tick7=function(dt){_t4(dt);
   if(P.car){P.car.x=P.x;if(P.scene!=='rua'){P.car.taken=false;P.car=null}}
   if(P.hand&&!P.inv[P.hand])P.hand=null;
-  const u=$('#bU');if(u){const t='USAR<small>'+(P.hand?ITEMS[P.hand].n:'mão vazia')+'</small>';if(u._t!==t){u._t=t;u.innerHTML=t}}};
+  const u=$('#bU');if(u){const t=P.hand?ITEMS[P.hand].n:'mão vazia';if(u._t!==t){u._t=t;fill(u,'USAR',dom('small',null,t))}}};
 (function(){const bind=(id,fn)=>{const e=$(id);if(!e)return;e.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();audioInit();fn()})};
   bind('#bU',useHand);bind('#bH',cycleHand);
   window.addEventListener('keydown',e=>{if(e.key==='e'||e.key==='E')useHand();if(e.key==='q'||e.key==='Q')cycleHand()})})();

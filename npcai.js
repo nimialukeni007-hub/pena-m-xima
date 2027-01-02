@@ -154,29 +154,29 @@ function opt(n,b){const p=b.m.p,gang=n.gang&&n.gang!==P.gang;
   if(gang&&p<10&&S.day>1&&b.m.prot!==S.day)return'protecao';
   if(p>=15&&!FV&&NPC.some(o=>o!==n&&killable(o)&&rel(n,o)<0))return'favor';
   return pk(['troca','dica','troca','onde'])}
-function propose(n,b){if(panelOpen||G.paused)return false;const k=opt(n,b),nm=n.name,pre='<p><b>'+nm+'</b> aproxima-se de ti.</p>';
+function propose(n,b){if(panelOpen||G.paused)return false;const k=opt(n,b),nm=n.name,pre=()=>dom('p',null,dom('b',null,nm),' aproxima-se de ti.');
   if(k==='confronto'){const amt=Math.max(5,Math.min(P.money,Math.round(10+P.money*.1)));
-    openPanel(nm,pre+'<p>“Andas a meter-te comigo. Pagas '+amt+' Kz ou levas.”</p>',[
+    openPanel(nm,[pre(),dom('p',null,'“Andas a meter-te comigo. Pagas '+amt+' Kz ou levas.”')],[
       {t:'Pagar '+amt+' Kz',dis:P.money<amt,f:shut(()=>{P.money-=amt;b.m.leave=S.day;pRel(n,6);toast('Pagaste. Ele deixa-te em paz por hoje.')})},
       {t:'Intimidar',f:shut(()=>{if(P.str+rr(0,22)>30){b.fear=.9;b.anger=0;pRel(n,-3);say(n,'Calma, estava só a brincar.',2.4);toast('Ele recuou.')}else{n.aggro=14;pRel(n,-6);say(n,'Vais ver!',2)}})},
       {t:'Recusar',f:shut(()=>{pRel(n,-8);b.anger=.8;n.aggro=14;say(n,'Então levas!',2)})}]);return true}
   if(k==='protecao'){const amt=Math.max(6,Math.round(8+S.day*1.5));
-    openPanel(nm,pre+'<p>“Neste pátio há donos. Dá-me '+amt+' Kz e hoje ninguém do meu bando te toca.”</p>',[
+    openPanel(nm,[pre(),dom('p',null,'“Neste pátio há donos. Dá-me '+amt+' Kz e hoje ninguém do meu bando te toca.”')],[
       {t:'Pagar '+amt+' Kz',dis:P.money<amt,f:shut(()=>{P.money-=amt;b.m.prot=S.day;pRel(n,12);NPC.forEach(o=>{if(o.gang===n.gang)brain(o).m.prot=S.day});toast('Protegido pelos '+(GANG[n.gang]?GANG[n.gang].n:'bando')+' até ao fim do dia.')})},
       {t:'Recusar',f:shut(()=>{pRel(n,-6);b.anger=.5;say(n,'Depois não venhas chorar.',2.4)})}]);return true}
   if(k==='favor'){const tg=pk(NPC.filter(o=>o!==n&&killable(o)&&rel(n,o)<0));if(!tg)return false;const rew=20+Math.round(rr(0,15));
-    openPanel(nm,pre+'<p>“'+tg.name+' faltou-me ao respeito. Dá-lhe uma lição (não precisa de morrer) e pago-te '+rew+' Kz.”</p>',[
+    openPanel(nm,[pre(),dom('p',null,'“'+tg.name+' faltou-me ao respeito. Dá-lhe uma lição (não precisa de morrer) e pago-te '+rew+' Kz.”')],[
       {t:'Aceitar',f:shut(()=>{FV={by:n,tg,t:GT+260,rew};toast('Favor aceite: dá uma lição a '+tg.name+'.',3200)})},
       {t:'Recusar',f:shut(()=>{pRel(n,-2)})}]);return true}
   if(k==='dica'){const H=['Ao fundo do pátio a cerca está mais fraca. Mas só se tiveres alicate.','Os guardas descuidam-se com a luz do nascer. Vê o horário.','Quem usa o uniforme certo passa quase sempre sem problemas.','O Zé da cantina vende mais do que pão, se perguntares com jeito.','Uma câmara vê tudo. Mas só se estiveres a fazer o que não deves.'];
-    openPanel(nm,pre+'<p>“Gosto de ti. Conto-te uma coisa por '+Math.round(5+S.day)+' Kz?”</p>',[
-      {t:'Pagar e ouvir',dis:P.money<5+S.day,f:shut(()=>{P.money-=Math.round(5+S.day);pRel(n,5);openPanel(nm,'<p>“'+pk(H)+'”</p>',[{t:'Obrigado',f:closePanel}])})},
+    openPanel(nm,[pre(),dom('p',null,'“Gosto de ti. Conto-te uma coisa por '+Math.round(5+S.day)+' Kz?”')],[
+      {t:'Pagar e ouvir',dis:P.money<5+S.day,f:shut(()=>{P.money-=Math.round(5+S.day);pRel(n,5);openPanel(nm,dom('p',null,'“'+pk(H)+'”'),[{t:'Obrigado',f:closePanel}])})},
       {t:'Agora não',f:shut(()=>{})}]);return true}
   if(k==='onde'){const L=NPC.filter(o=>o!==n&&!o.cop).sort(()=>Math.random()-.5).slice(0,3);
-    openPanel(nm,pre+'<p>“Aqui sei onde cada um anda. Quem procuras?”</p>',L.map(o=>({t:o.name,f:()=>{closePanel();openPanel(nm,'<p>“'+o.name+' anda por: <b>'+placeName(o.scene)+'</b>'+(o.hp<o.mhp*.5?' (está ferido).':'.')+'”</p>',[{t:'Obrigado',f:closePanel}]);pRel(n,2)}})).concat([{t:'Ninguém',f:closePanel}]));return true}
+    openPanel(nm,[pre(),dom('p',null,'“Aqui sei onde cada um anda. Quem procuras?”')],L.map(o=>({t:o.name,f:()=>{closePanel();openPanel(nm,dom('p',null,'“'+o.name+' anda por: ',dom('b',null,placeName(o.scene)),(o.hp<o.mhp*.5?' (está ferido).':'.')+'”'),[{t:'Obrigado',f:closePanel}]);pRel(n,2)}})).concat([{t:'Ninguém',f:closePanel}]));return true}
   /* troca */
   const it=pk([['pao',4],['refeicao',9],['remedio',20]]),def=ITEMS[it[0]];
-  openPanel(nm,pre+'<p>“Tenho aqui <b>'+def.n+'</b>. '+it[1]+' Kz e é teu.”</p>',[
+  openPanel(nm,[pre(),dom('p',null,'“Tenho aqui ',dom('b',null,def.n),'. '+it[1]+' Kz e é teu.”')],[
     {t:'Comprar por '+it[1]+' Kz',dis:P.money<it[1],f:shut(()=>{P.money-=it[1];addItem(it[0],1);pRel(n,4);toast('Recebeste: '+def.n)})},
     {t:'Não, obrigado',f:shut(()=>{})}]);return true}
 /* ---------- memória, reputação, fora de cena ---------- */
@@ -233,7 +233,7 @@ if(typeof updateGuard==='function'){const _ug=updateGuard;
 if(typeof doRevista==='function'){const _dr=doRevista;
  doRevista=function(g){const b=brain(g);let ks=[];try{ks=Object.keys(contraband())}catch(e){}
   if(b.tr==='corrupto'&&ks.length&&P.money>=15&&!panelOpen){const amt=Math.min(P.money,20+ks.length*10);
-   openPanel(g.name,'<p><b>'+g.name+'</b> olha à volta e baixa a voz.</p><p>“Isso que levas é proibido… mas hoje estou de bom humor. '+amt+' Kz e eu não vi nada.”</p>',[
+   openPanel(g.name,[dom('p',null,dom('b',null,g.name),' olha à volta e baixa a voz.'),dom('p',null,'“Isso que levas é proibido… mas hoje estou de bom humor. '+amt+' Kz e eu não vi nada.”')],[
     {t:'Pagar '+amt+' Kz',f:()=>{closePanel();P.money-=amt;P.heat=Math.max(0,P.heat-20);pRel(g,-2);say(g,'Não vi nada. Circula.',2.4);toast('Subornaste o guarda.')}},
     {t:'Recusar',f:()=>{closePanel();_dr(g)}}]);return}
   _dr(g)}}

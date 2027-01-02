@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Pena Máxima</title>
 <meta name="description" content="Pena Máxima: jogo de vida na prisão. Cumpre a pena, trabalha, negoceia e planeia a fuga. Joga no telemóvel ou no computador.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://accounts.google.com https://ntfy.sh; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://accounts.google.com https://ntfy.sh; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0b0d12">
 <link rel="manifest" href="manifest.json">
@@ -149,14 +149,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <section id="custom" class="scr"><div class="panel glass"><h3>Personalizar</h3><div id="cbody"></div><div class="row"><button class="btn" id="cSave">Guardar</button><button class="btn s ghost" id="cBack">Voltar</button></div></div></section>
 <section id="pay" class="scr"><div class="gcard glass"><button class="x" id="pX" aria-label="Fechar">×</button><h2 id="pTitle"></h2><p class="price" id="pPrice"></p>
 <p class="steps1">1. Escolhe como pagar. O número de pagamento é copiado e a app abre.<br>2. Cola o número, confirma o valor e paga.<br>3. Volta aqui e toca em <b>Já paguei</b>.</p>
-<button class="btn pbtn exp" id="payExp"><img id="expLogo" src="express.png" alt="" onerror="this.remove()"><span>Pagar com Multicaixa Express</span></button>
-<button class="btn pbtn ppy" id="payPpy"><img id="ppyLogo" src="paypay.png" alt="" onerror="this.remove()"><span>Pagar com PayPay</span></button>
+<button class="btn pbtn exp" id="payExp"><img id="expLogo" src="express.png" alt=""><span>Pagar com Multicaixa Express</span></button>
+<button class="btn pbtn ppy" id="payPpy"><img id="ppyLogo" src="paypay.png" alt=""><span>Pagar com PayPay</span></button>
 <p id="pNote" class="note"></p>
 <p class="ref">Referência: <b id="pRef"></b></p>
 <button class="btn" id="pPaid" disabled>Já paguei</button><a class="btn s" id="pWa" target="_blank" rel="noopener" hidden>Enviar comprovativo no WhatsApp</a><button class="btn s ghost" id="pDemo" hidden>Simular aprovação (só modo de teste)</button><p id="pMsg" class="msg"></p></div></section>
 <div id="end"><div id="eBox"><div id="endT"></div><div id="endP"></div><div id="endS"></div><button id="againB">Jogar outra vez</button></div></div>
 
-<script src="config.js?v=15"></script><script src="gl.js?v=15"></script><script src="art.js?v=15"></script><script src="char.js?v=18"></script><script src="sprites.js?v=15"></script><script src="sounds.js?v=15"></script><script src="game.js?v=16"></script><script src="r3d.js?v=15"></script><script src="r3d2.js?v=19"></script><script src="auth.js?v=15"></script><script src="shop.js?v=15"></script><script src="ui.js?v=17"></script><script src="story.js?v=15"></script><script src="loja2.js?v=15"></script><script src="profile.js?v=15"></script><script src="social.js?v=15"></script><script src="gift.js?v=15"></script><script src="legal.js?v=15"></script><script src="music.js?v=15"></script><script src="cloud.js?v=15"></script><script src="verify.js?v=16"></script><script src="npcai.js?v=20"></script><script src="polish.js?v=2"></script><script src="net3.js?v=20"></script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
+<script src="config.js?v=15"></script><script src="dom.js?v=1"></script><script src="gl.js?v=15"></script><script src="art.js?v=15"></script><script src="char.js?v=18"></script><script src="sprites.js?v=15"></script><script src="sounds.js?v=15"></script><script src="game.js?v=26"></script><script src="r3d.js?v=15"></script><script src="r3d2.js?v=19"></script><script src="auth.js?v=25"></script><script src="shop.js?v=25"></script><script src="ui.js?v=27"></script><script src="story.js?v=25"></script><script src="loja2.js?v=25"></script><script src="profile.js?v=25"></script><script src="social.js?v=25"></script><script src="gift.js?v=25"></script><script src="legal.js?v=15"></script><script src="music.js?v=15"></script><script src="cloud.js?v=15"></script><script src="verify.js?v=16"></script><script src="npcai.js?v=30"></script><script src="polish.js?v=12"></script><script src="net3.js?v=30"></script>
+<script src="sw-reg.js?v=1"></script>
 </body>
 </html>
